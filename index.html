@@ -110,6 +110,7 @@
   .boot-button:active { transform: scale(.985); filter: brightness(1.05); }
   .boot-button.reading { background: linear-gradient(145deg, #31594b, #17382f); }
   .boot-button.desktop { background: linear-gradient(145deg, #2f6fae, #12355b); }
+  .boot-button.exit { background: linear-gradient(145deg, #8a4a3a, #5a2c20); }
   .boot-button .icon { font-size: clamp(46px, 8vmin, 92px); line-height: 1; }
   .boot-button .label { font-size: clamp(42px, 8.5vmin, 96px); font-weight: 900; letter-spacing: .06em; }
   .boot-button .hint { font-size: clamp(19px, 3.2vmin, 34px); opacity: .88; font-weight: 700; }
@@ -620,7 +621,7 @@
   #readerBody img { max-width: 100%; height: auto; }
   #readerBody canvas { display: block; margin: 0 auto 18px; box-shadow: 0 2px 10px rgba(0,0,0,.25); background: #fff; }
   #readerBody p { margin: 0 0 1em; text-align: justify; }
-  #readerBody * { font-size: inherit !important; line-height: inherit !important; font-family: inherit !important; }
+  #readerBody * { font-size: inherit !important; line-height: inherit !important; font-family: inherit !important; color: inherit !important; background: transparent !important; writing-mode: horizontal-tb !important; }
   .reader-foot { display: flex; gap: 12px; padding: 12px 16px; background: rgba(0,0,0,.06); }
   .reader-foot .r-btn { flex: 1; font-size: 21px; padding: 14px; }
   #readerScreen.theme-green { background: #e4ecd9; color: #26301f; }
@@ -722,7 +723,7 @@ window.CONFIG = {
 
 <main id="bootScreen" aria-label="開機選擇">
   <h1 class="boot-title">今天想做什麼？</h1>
-  <p class="boot-subtitle">讀電子書，或看桌面（v54）</p>
+  <p class="boot-subtitle">讀電子書，或看桌面（v55）</p>
   <div class="boot-actions">
     <button id="readingButton" class="boot-button reading" type="button">
       <span class="icon" aria-hidden="true">📖</span>
@@ -734,7 +735,7 @@ window.CONFIG = {
       <span class="label">桌面</span>
       <span class="hint">時間・天氣・行程</span>
     </button>
-    <button id="exitButton" class="boot-button" type="button">
+    <button id="exitButton" class="boot-button exit" type="button">
       <span class="icon" aria-hidden="true">🚪</span>
       <span class="label">離開</span>
       <span class="hint">結束這個 App</span>
@@ -2067,7 +2068,13 @@ window.CONFIG = {
     var dir = path.indexOf("/") >= 0 ? path.slice(0, path.lastIndexOf("/") + 1) : "";
     return current.zip.file(path).async("string").then(function (htmlText) {
       var doc = new DOMParser().parseFromString(htmlText, "text/html");
-      Array.prototype.forEach.call(doc.querySelectorAll("script,link"), function (n) { n.remove(); });
+      Array.prototype.forEach.call(doc.querySelectorAll("script,link,style"), function (n) { n.remove(); });
+      Array.prototype.forEach.call(doc.querySelectorAll("[style]"), function (n) {
+        n.removeAttribute("style");
+      });
+      Array.prototype.forEach.call(doc.querySelectorAll("[class]"), function (n) {
+        n.removeAttribute("class");
+      });
       Array.prototype.forEach.call(doc.querySelectorAll("svg image, image"), function (im) {
         var href = im.getAttribute("xlink:href") || im.getAttribute("href");
         if (!href) return;
