@@ -545,7 +545,11 @@
 
   /* 深夜：只留大時鐘，降低亮度與干擾 */
   body.deep-night #desktopScreen { background: #020711; }
-  body.deep-night .right-column { display: none; }
+  .right-column .flip-value, .right-column .flip-flap { font-size: clamp(64px, 15vmin, 190px); }
+  .right-column .flip-card { flex-basis: 24vmin; }
+  .right-column .flip-colon { font-size: clamp(44px, 10vmin, 130px); }
+  body.deep-night .carousel-card, body.deep-night .top-row { display: none; }
+  body.deep-night .right-column { grid-template-rows: minmax(0, 1fr); }
   body.deep-night .desktop-main { grid-template-columns: 1fr; }
   body.deep-night .clock-card {
     background: #050d1a;
@@ -629,22 +633,28 @@ window.CONFIG = {
 <main id="desktopScreen" class="hidden" aria-label="桌面展示">
   <div id="desktopShift">
     <section class="desktop-main">
-      <article class="card clock-card" aria-label="時鐘">
-        <div class="flip-clock" aria-label="目前時間">
-          <div class="flip-card">
-            <span id="hourValue" class="flip-value">--</span>
-            <span id="hourFlap" class="flip-flap" aria-hidden="true"></span>
+      <article id="carouselCard" class="card carousel-card" aria-label="資訊輪播">
+        <div id="pauseBadge">已暫停，點一下繼續</div>
+
+        <section class="carousel-slide photo-slide" data-slide="photo">
+          <div class="photo-caption">
+            <div id="photoPlace" class="photo-place"></div>
+            <div id="photoNote" class="photo-note"></div>
           </div>
-          <div class="flip-colon" aria-hidden="true">:</div>
-          <div class="flip-card">
-            <span id="minuteValue" class="flip-value">--</span>
-            <span id="minuteFlap" class="flip-flap" aria-hidden="true"></span>
+        </section>
+
+        <section class="carousel-slide calendar-slide" data-slide="calendar">
+          <div class="slide-title">今日行程</div>
+          <div id="eventList" class="event-list"></div>
+        </section>
+
+        <div class="carousel-footer">
+          <div id="carouselDots" class="dots" aria-label="切換卡片"></div>
+          <div id="carouselLabels" class="carousel-labels">
+            <span>照片</span><span>行事曆</span>
+            <button type="button" id="photoPickBtn" class="small-button">選照片</button>
+            <input type="file" id="photoInput" accept="image/*" multiple hidden>
           </div>
-        </div>
-        <div id="clockDate">--月--日 星期-</div>
-        <div class="clock-actions">
-          <button id="themeButton" class="small-button" type="button">配色</button>
-          <button id="homeButton" class="small-button" type="button">回首頁</button>
         </div>
       </article>
 
@@ -678,32 +688,27 @@ window.CONFIG = {
               <button type="button" id="musicPrevBtn" class="music-button" aria-label="上一首">⏮</button>
               <button type="button" id="musicPlayBtn" class="music-button play">▶ 播放</button>
               <button type="button" id="musicNextBtn" class="music-button" aria-label="下一首">⏭</button>
+              <button type="button" id="musicAppBtn" class="music-button">開 App 播整首</button>
             </div>
           </div>
         </article>
         </div>
-        <article id="carouselCard" class="card carousel-card" aria-label="資訊輪播">
-          <div id="pauseBadge">已暫停，點一下繼續</div>
-
-          <section class="carousel-slide photo-slide" data-slide="photo">
-            <div class="photo-caption">
-              <div id="photoPlace" class="photo-place"></div>
-              <div id="photoNote" class="photo-note"></div>
+        <article class="card clock-card" aria-label="時鐘">
+          <div class="flip-clock" aria-label="目前時間">
+            <div class="flip-card">
+              <span id="hourValue" class="flip-value">--</span>
+              <span id="hourFlap" class="flip-flap" aria-hidden="true"></span>
             </div>
-          </section>
-
-          <section class="carousel-slide calendar-slide" data-slide="calendar">
-            <div class="slide-title">今日行程</div>
-            <div id="eventList" class="event-list"></div>
-          </section>
-
-          <div class="carousel-footer">
-            <div id="carouselDots" class="dots" aria-label="切換卡片"></div>
-            <div id="carouselLabels" class="carousel-labels">
-              <span>照片</span><span>行事曆</span>
-              <button type="button" id="photoPickBtn" class="small-button">選照片</button>
-              <input type="file" id="photoInput" accept="image/*" multiple hidden>
+            <div class="flip-colon" aria-hidden="true">:</div>
+            <div class="flip-card">
+              <span id="minuteValue" class="flip-value">--</span>
+              <span id="minuteFlap" class="flip-flap" aria-hidden="true"></span>
             </div>
+          </div>
+          <div id="clockDate">--月--日 星期-</div>
+          <div class="clock-actions">
+            <button id="themeButton" class="small-button" type="button">配色</button>
+            <button id="homeButton" class="small-button" type="button">回首頁</button>
           </div>
         </article>
       </div>
@@ -899,6 +904,9 @@ window.CONFIG = {
   });
   document.getElementById("musicNextBtn").addEventListener("click", function () {
     if (spotifyController) spotifyController.nextTrack();
+  });
+  document.getElementById("musicAppBtn").addEventListener("click", function () {
+    window.location.href = "spotify:playlist:" + CONFIG.spotifyPlaylistId;
   });
   document.querySelectorAll(".playlist-button").forEach(function (button) {
     button.addEventListener("click", function () {
