@@ -1,0 +1,1271 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12355b">
+<title>葉老師的桌面</title>
+<style>
+  :root {
+    --radius: 4.2vmin;
+    --shadow: 0 2.2vmin 5vmin rgba(20, 42, 67, .18);
+    --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  body {
+    font-family: var(--font);
+    color: var(--ink);
+    background: var(--page-bg);
+    transition: background .8s ease, color .8s ease;
+    user-select: none;
+  }
+  body[data-theme="sky"] {
+    --page-bg: linear-gradient(135deg, #dff2ff 0%, #f7fbff 48%, #fff4dc 100%);
+    --ink: #17365d;
+    --muted: #5d7590;
+    --card: rgba(255,255,255,.9);
+    --card-soft: rgba(255,255,255,.72);
+    --clock-bg: linear-gradient(160deg, #173f6d, #0d2748);
+    --accent: #2f7fc4;
+    --accent-soft: #dcefff;
+  }
+  body[data-theme="rain"] {
+    --page-bg: linear-gradient(135deg, #dfe8e2 0%, #f3f4ee 52%, #d9e2dc 100%);
+    --ink: #24483c;
+    --muted: #687b72;
+    --card: rgba(255,255,252,.92);
+    --card-soft: rgba(255,255,252,.74);
+    --clock-bg: linear-gradient(160deg, #31594b, #18382f);
+    --accent: #4d7d68;
+    --accent-soft: #dce9df;
+  }
+  body[data-theme="night"] {
+    --page-bg: linear-gradient(135deg, #081426 0%, #10233d 55%, #172c49 100%);
+    --ink: #eef5ff;
+    --muted: #a9bdd6;
+    --card: rgba(22,43,72,.92);
+    --card-soft: rgba(22,43,72,.76);
+    --clock-bg: linear-gradient(160deg, #102a4c, #071426);
+    --accent: #8fc3f2;
+    --accent-soft: rgba(79,130,183,.35);
+  }
+  button { font: inherit; cursor: pointer; }
+  .hidden { display: none !important; }
+
+  /* ---------- 開機選擇畫面 ---------- */
+  #bootScreen {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4vmin;
+    padding: 6vmin;
+    background:
+      radial-gradient(circle at 18% 12%, rgba(255,255,255,.75), transparent 28%),
+      var(--page-bg);
+  }
+  .boot-title {
+    margin: 0;
+    font-size: clamp(34px, 7vmin, 82px);
+    letter-spacing: .08em;
+    text-align: center;
+  }
+  .boot-subtitle {
+    margin: -2vmin 0 1vmin;
+    color: var(--muted);
+    font-size: clamp(20px, 3.4vmin, 38px);
+    font-weight: 700;
+  }
+  .boot-actions {
+    width: min(92vw, 980px);
+    display: flex;
+    flex-direction: column;
+    gap: 3.4vmin;
+  }
+  .boot-button {
+    border: 0;
+    border-radius: 5vmin;
+    min-height: 24vmin;
+    padding: 4vmin;
+    color: white;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2vmin;
+    transition: transform .16s ease, filter .16s ease;
+  }
+  .boot-button:active { transform: scale(.985); filter: brightness(1.05); }
+  .boot-button.reading { background: linear-gradient(145deg, #31594b, #17382f); }
+  .boot-button.desktop { background: linear-gradient(145deg, #2f6fae, #12355b); }
+  .boot-button .icon { font-size: clamp(46px, 8vmin, 92px); line-height: 1; }
+  .boot-button .label { font-size: clamp(42px, 8.5vmin, 96px); font-weight: 900; letter-spacing: .06em; }
+  .boot-button .hint { font-size: clamp(19px, 3.2vmin, 34px); opacity: .88; font-weight: 700; }
+  #readerHint {
+    max-width: 900px;
+    min-height: 1.5em;
+    text-align: center;
+    color: var(--muted);
+    font-size: clamp(19px, 3.2vmin, 34px);
+    font-weight: 800;
+    line-height: 1.45;
+  }
+  @media (orientation: landscape) {
+    .boot-actions { flex-direction: row; width: min(94vw, 1500px); }
+    .boot-button { flex: 1; min-height: 48vmin; }
+  }
+
+  /* ---------- 桌面展示 ---------- */
+  #desktopScreen {
+    height: 100%;
+    padding: 3.2vmin;
+    overflow: hidden;
+  }
+  #desktopShift {
+    height: 100%;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    transition: transform 1.4s ease;
+    will-change: transform;
+  }
+  .desktop-main {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+    gap: 2.2vmin;
+  }
+  .right-column {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 2.2vmin;
+    min-width: 0;
+    min-height: 0;
+  }
+  .card {
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .clock-card {
+    position: relative;
+    background: var(--clock-bg);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4vmin 3vmin;
+    text-align: center;
+  }
+  .flip-clock {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.4vmin;
+    width: 100%;
+    perspective: 1200px;
+  }
+  .flip-card {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 1.6vmin 0 2vmin;
+    border-radius: 3.2vmin;
+    background: linear-gradient(180deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.07) 49.6%, rgba(0,0,0,.22) 50.4%, rgba(0,0,0,.12) 100%);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.22), inset 0 -10px 24px rgba(0,0,0,.28), 0 2.4vmin 4vmin rgba(0,0,0,.28);
+    overflow: hidden;
+    text-align: center;
+  }
+  .flip-card::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    height: 3px;
+    margin-top: -1.5px;
+    background: rgba(4,16,32,.55);
+    box-shadow: 0 1px 0 rgba(255,255,255,.14);
+    pointer-events: none;
+    z-index: 3;
+  }
+  .flip-value, .flip-flap {
+    display: block;
+    font-size: clamp(110px, 32vmin, 380px);
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: .01em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .flip-flap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(180deg, #1d4a7d 0%, #173f6d 49.6%, #0d2748 50.4%, #102f55 100%);
+    transform-origin: 50% 50%;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .flip-flap.flipping { animation: flipCard .72s ease-in-out; }
+  @keyframes flipCard {
+    0% { opacity: 1; transform: rotateX(0deg); }
+    48% { opacity: 1; transform: rotateX(-88deg); }
+    52% { opacity: .3; transform: rotateX(88deg); }
+    100% { opacity: 0; transform: rotateX(0deg); }
+  }
+  .flip-colon {
+    font-size: clamp(76px, 21vmin, 250px);
+    font-weight: 900;
+    line-height: 1;
+    opacity: .92;
+  }
+  #clockDate {
+    margin-top: 5vmin;
+    font-size: clamp(38px, 7vmin, 88px);
+    font-weight: 900;
+    letter-spacing: .04em;
+    white-space: nowrap;
+  }
+  .clock-actions {
+    position: absolute;
+    right: 2.4vmin;
+    bottom: 2.2vmin;
+    display: flex;
+    gap: 1vmin;
+    opacity: .55;
+    transition: opacity .25s ease;
+  }
+  .clock-actions:hover, .clock-actions:focus-within { opacity: 1; }
+  .clock-actions .small-button {
+    padding: .8vmin 1.8vmin;
+    background: rgba(255,255,255,.14);
+    color: white;
+    border: 1px solid rgba(255,255,255,.24);
+    font-size: clamp(16px, 2.6vmin, 30px);
+  }
+  .top-row {
+    display: grid;
+    grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+    gap: 2.2vmin;
+    min-width: 0;
+    min-height: 0;
+  }
+  .weather-card {
+    position: relative;
+    background: linear-gradient(160deg, var(--accent-soft), var(--card));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .4vmin;
+    padding: 1.4vmin 1.6vmin 3.4vmin;
+    text-align: center;
+    min-width: 0;
+    min-height: 0;
+    cursor: pointer;
+  }
+  #weatherIcon {
+    width: clamp(64px, 11vmin, 130px);
+    height: clamp(58px, 10vmin, 118px);
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 0;
+  }
+  #weatherIcon svg { display: block; width: 100%; height: 100%; }
+  .weather-main { min-width: 0; width: 100%; }
+  .weather-place {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .4vmin 1.2vmin;
+    min-width: 0;
+    font-size: clamp(20px, 3.1vmin, 38px);
+    font-weight: 900;
+    line-height: 1.15;
+  }
+  #weatherPlace { min-width: 0; overflow-wrap: anywhere; }
+  .weather-temp {
+    font-size: clamp(30px, 5.2vmin, 64px);
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .weather-detail {
+    margin-top: .6vmin;
+    color: var(--muted);
+    font-size: clamp(15px, 2.3vmin, 28px);
+    font-weight: 800;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .weather-detail span { display: inline-block; margin: 0 .7vmin; }
+  .place-buttons { display:flex; gap:1vmin; justify-content:center; margin-top:.8vmin; }
+  .place-button {
+    border:2px solid var(--accent); background:transparent; color:var(--text);
+    border-radius:999px; padding:.3vmin 1.6vmin;
+    font-size:clamp(14px,2.1vmin,26px); font-weight:800; cursor:pointer;
+  }
+  .place-button.active { background:var(--accent); color:#fff; }
+  #weatherUpdated {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: 1vmin;
+    text-align: center;
+    color: var(--muted);
+    font-size: clamp(14px, 2vmin, 24px);
+    font-weight: 700;
+    opacity: .7;
+    pointer-events: none;
+  }
+
+
+  /* 音樂卡：Spotify 嵌入播放器（歌單「讀書用輕音樂」） */
+  .music-card {
+    position: relative;
+    background: #121212;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+  }
+  .music-frame {
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border: 0;
+    border-radius: var(--radius);
+    display: block;
+  }
+
+  .carousel-card {
+    position: relative;
+    background: var(--card);
+    min-height: 0;
+    touch-action: pan-y;
+  }
+  .carousel-slide {
+    position: absolute;
+    inset: 0;
+    padding: 2.6vmin 2.6vmin 7vmin;
+    opacity: 0;
+    transform: translateX(4vmin);
+    pointer-events: none;
+    transition: opacity .55s ease, transform .55s ease;
+  }
+  .carousel-slide.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+  .slide-title {
+    font-size: clamp(22px, 3.4vmin, 42px);
+    font-weight: 900;
+    margin-bottom: 1.8vmin;
+    text-align: center;
+  }
+  .photo-slide {
+    padding: 0 0 7vmin;
+    color: white;
+    background: linear-gradient(135deg, #7c1d12 0%, #c33d1d 38%, #f0782e 68%, #31594b 100%);
+    background-size: cover;
+  }
+  .calendar-slide {
+    background: #ffffff;
+    color: #17365d;
+  }
+  body[data-theme="night"] .calendar-slide { background: #162b48; color: #eef5ff; }
+  .photo-caption {
+    position: absolute;
+    left: 0; right: 0; bottom: 6.4vmin;
+    padding: 5vmin 2.6vmin 2.4vmin;
+    background: linear-gradient(transparent, rgba(0,0,0,.78));
+  }
+  .photo-place {
+    font-size: clamp(30px, 4.8vmin, 60px);
+    font-weight: 900;
+    line-height: 1.15;
+    text-shadow: 0 2px 10px rgba(0,0,0,.65);
+  }
+  .photo-note {
+    margin-top: .8vmin;
+    font-size: clamp(20px, 3.1vmin, 38px);
+    font-weight: 800;
+    opacity: .92;
+  }
+  .event-list { display: grid; gap: 1.5vmin; }
+  .event-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 1.8vmin;
+    padding: 1.7vmin 2vmin;
+    border-radius: 2.4vmin;
+    background: var(--accent-soft);
+    color: var(--ink);
+    font-size: clamp(19px, 2.8vmin, 35px);
+    font-weight: 850;
+    text-align: left;
+    line-height: 1.3;
+  }
+  .event-title { overflow-wrap: anywhere; }
+  .event-time {
+    flex: 0 0 auto;
+    padding: .7vmin 1.8vmin;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .carousel-footer {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    min-height: 6.4vmin;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.6vmin;
+    padding: 1vmin 1.6vmin;
+    background: rgba(255,255,255,.92);
+    color: #17365d;
+    backdrop-filter: blur(8px);
+    z-index: 3;
+  }
+  .carousel-labels {
+    display: flex;
+    gap: 1.6vmin;
+    color: #5d7590;
+    font-size: clamp(17px, 2.7vmin, 32px);
+    font-weight: 900;
+    white-space: nowrap;
+  }
+  .carousel-labels .active { color: #0d2748; text-decoration: underline; text-underline-offset: .5vmin; }
+  .dots { display: flex; gap: 1.1vmin; align-items: center; }
+  .dot {
+    width: 2.1vmin; height: 2.1vmin;
+    min-width: 14px; min-height: 14px;
+    border: 0; border-radius: 999px;
+    background: var(--muted);
+    opacity: .35;
+    padding: 0;
+  }
+  .dot.active { width: 4.4vmin; opacity: 1; background: var(--accent); }
+  #pauseBadge {
+    position: absolute;
+    top: 2.4vmin; right: 2.8vmin;
+    z-index: 4;
+    padding: .8vmin 1.8vmin;
+    border-radius: 999px;
+    background: rgba(0,0,0,.48);
+    color: white;
+    font-size: clamp(17px, 2.8vmin, 31px);
+    font-weight: 900;
+    opacity: 0;
+    transition: opacity .25s ease;
+  }
+  #pauseBadge.show { opacity: 1; }
+
+  .small-button {
+    border: 0;
+    border-radius: 999px;
+    padding: 1.2vmin 2.2vmin;
+    background: var(--accent-soft);
+    color: var(--ink);
+    font-size: clamp(18px, 3vmin, 34px);
+    font-weight: 900;
+    white-space: nowrap;
+  }
+  .small-button:active { transform: scale(.97); }
+
+  /* 天氣 SVG 動畫 */
+  .sun-rays { transform-origin: 128px 62px; animation: spin 18s linear infinite; }
+  .cute-bob { animation: cuteBob 3.2s ease-in-out infinite alternate; transform-origin: 100px 110px; }
+  .umbrella-sway { animation: umbrellaSway 3.6s ease-in-out infinite alternate; transform-origin: 100px 78px; }
+  .hug-arm { animation: hugArm 2.8s ease-in-out infinite alternate; transform-origin: 118px 118px; }
+  @keyframes cuteBob { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+  @keyframes umbrellaSway { from { transform: rotate(-2.4deg); } to { transform: rotate(2.4deg); } }
+  @keyframes hugArm { from { transform: rotate(0deg); } to { transform: rotate(-4deg); } }
+  .cloud-drift { animation: drift 4.8s ease-in-out infinite alternate; }
+  .rain-drop { animation: rainFall 1.15s linear infinite; }
+  .rain-drop:nth-child(2) { animation-delay: .28s; }
+  .rain-drop:nth-child(3) { animation-delay: .56s; }
+  .snow-flake { animation: snowFall 2.4s ease-in-out infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes drift { from { transform: translateX(-4px); } to { transform: translateX(6px); } }
+  @keyframes rainFall {
+    0% { transform: translateY(-5px); opacity: 0; }
+    25% { opacity: 1; }
+    100% { transform: translateY(18px); opacity: 0; }
+  }
+  @keyframes snowFall {
+    0% { transform: translate(0,-4px); opacity: .2; }
+    50% { opacity: 1; }
+    100% { transform: translate(5px,16px); opacity: .2; }
+  }
+
+  /* 深夜：只留大時鐘，降低亮度與干擾 */
+  body.deep-night #desktopScreen { background: #020711; }
+  body.deep-night .right-column { display: none; }
+  body.deep-night .desktop-main { grid-template-columns: 1fr; }
+  body.deep-night .clock-card {
+    background: #050d1a;
+    color: #b9cbe2;
+    box-shadow: none;
+  }
+  body.deep-night .flip-value, body.deep-night .flip-flap { font-size: clamp(130px, 34vmin, 400px); }
+  body.deep-night .flip-card { flex-basis: 52vmin; }
+  body.deep-night .clock-actions { opacity: .18; }
+  body.deep-night #clockDate { opacity: .62; }
+
+  @media (orientation: portrait) {
+    .desktop-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: 42% 58%; }
+    .right-column { grid-template-rows: minmax(0, 1fr) minmax(0, 2fr); }
+    .flip-value, .flip-flap { font-size: clamp(76px, 21vw, 170px); }
+    .flip-colon { font-size: clamp(56px, 14vw, 120px); }
+    .carousel-labels { display: none; }
+  }
+</style>
+</head>
+<body data-theme="sky">
+
+<!-- ================= 設定區：之後換真實資料，主要改這裡 ================= -->
+<script>
+window.CONFIG = {
+  // 輪播間隔：20 秒
+  carouselIntervalMs: 20000,
+
+  // 天氣更新間隔：30 分鐘
+  weatherRefreshMs: 30 * 60 * 1000,
+
+  // Spotify 嵌入播放器歌單 ID（讀書用輕音樂）；換歌單改這裡即可
+  spotifyPlaylistId: "2ODovsponZMfgGMFFkLm2e",
+
+  // 今日行程範例：之後可換成 Google 行事曆讀到的真實資料
+  events: [
+    { time: "12:10", title: "拿東西給湞伊" },
+    { time: "19:30", title: "達摩棒球隊球員大會" }
+  ],
+
+  // 照片卡範例：先用漸層，不外連圖片；之後可換成本機照片路徑
+  photos: [
+    {
+      place: "京都・伏見稻荷大社",
+      note: "旅行照片輪播",
+      gradient: "linear-gradient(135deg, #7c1d12 0%, #c33d1d 38%, #f0782e 68%, #31594b 100%)"
+    },
+    {
+      place: "京都・清水寺",
+      note: "旅行照片輪播",
+      gradient: "linear-gradient(135deg, #243b55 0%, #5d7f9e 42%, #d8a86a 76%, #6d4c2f 100%)"
+    },
+    {
+      place: "釜山・廣安里",
+      note: "旅行照片輪播",
+      gradient: "linear-gradient(135deg, #12355b 0%, #2f7fc4 45%, #f2b879 82%, #7c4a2d 100%)"
+    }
+  ],
+
+};
+</script>
+
+<main id="bootScreen" aria-label="開機選擇">
+  <h1 class="boot-title">今天想做什麼？</h1>
+  <p class="boot-subtitle">讀電子書，或看桌面</p>
+  <div class="boot-actions">
+    <button id="readingButton" class="boot-button reading" type="button">
+      <span class="icon" aria-hidden="true">📖</span>
+      <span class="label">讀電子書</span>
+      <span class="hint">直式閱讀</span>
+    </button>
+    <button id="desktopButton" class="boot-button desktop" type="button">
+      <span class="icon" aria-hidden="true">🕰️</span>
+      <span class="label">桌面</span>
+      <span class="hint">時間・天氣・行程</span>
+    </button>
+  </div>
+  <div id="readerHint" role="status" aria-live="polite"></div>
+</main>
+
+<main id="desktopScreen" class="hidden" aria-label="桌面展示">
+  <div id="desktopShift">
+    <section class="desktop-main">
+      <article class="card clock-card" aria-label="時鐘">
+        <div class="flip-clock" aria-label="目前時間">
+          <div class="flip-card">
+            <span id="hourValue" class="flip-value">--</span>
+            <span id="hourFlap" class="flip-flap" aria-hidden="true"></span>
+          </div>
+          <div class="flip-colon" aria-hidden="true">:</div>
+          <div class="flip-card">
+            <span id="minuteValue" class="flip-value">--</span>
+            <span id="minuteFlap" class="flip-flap" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div id="clockDate">--月--日 星期-</div>
+        <div class="clock-actions">
+          <button id="themeButton" class="small-button" type="button">配色</button>
+          <button id="homeButton" class="small-button" type="button">回首頁</button>
+        </div>
+      </article>
+
+      <div class="right-column">
+        <div class="top-row">
+        <article id="weatherCard" class="card weather-card" aria-label="天氣">
+          <div id="weatherIcon" aria-hidden="true"></div>
+          <div class="weather-main">
+            <div class="weather-place">
+              <span id="weatherPlace">目前位置</span>
+              <span id="weatherTemp" class="weather-temp">--°C</span>
+            </div>
+            <div id="weatherDetail" class="weather-detail">定位中…</div>
+            <div class="place-buttons">
+              <button type="button" class="place-button active" data-place="auto">自動</button>
+              <button type="button" class="place-button" data-place="yonghe">永和</button>
+              <button type="button" class="place-button" data-place="taichung">台中</button>
+            </div>
+            <div id="weatherUpdated">定位中…</div>
+          </div>
+        </article>
+        <article id="musicCard" class="card music-card" aria-label="音樂">
+          <iframe id="spotifyFrame" class="music-frame" width="100%" height="100%" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify 讀書用輕音樂"></iframe>
+        </article>
+        </div>
+        <article id="carouselCard" class="card carousel-card" aria-label="資訊輪播">
+          <div id="pauseBadge">已暫停，點一下繼續</div>
+
+          <section class="carousel-slide photo-slide" data-slide="photo">
+            <div class="photo-caption">
+              <div id="photoPlace" class="photo-place"></div>
+              <div id="photoNote" class="photo-note"></div>
+            </div>
+          </section>
+
+          <section class="carousel-slide calendar-slide" data-slide="calendar">
+            <div class="slide-title">今日行程</div>
+            <div id="eventList" class="event-list"></div>
+          </section>
+
+          <div class="carousel-footer">
+            <div id="carouselDots" class="dots" aria-label="切換卡片"></div>
+            <div id="carouselLabels" class="carousel-labels">
+              <span>照片</span><span>行事曆</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+    </section>
+
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var CONFIG = window.CONFIG;
+  var bootScreen = document.getElementById("bootScreen");
+  var desktopScreen = document.getElementById("desktopScreen");
+  var readerHint = document.getElementById("readerHint");
+  var hourValue = document.getElementById("hourValue");
+  var minuteValue = document.getElementById("minuteValue");
+  var hourFlap = document.getElementById("hourFlap");
+  var minuteFlap = document.getElementById("minuteFlap");
+  var clockDate = document.getElementById("clockDate");
+  var weatherIcon = document.getElementById("weatherIcon");
+  var weatherPlace = document.getElementById("weatherPlace");
+  var weatherTemp = document.getElementById("weatherTemp");
+  var weatherDetail = document.getElementById("weatherDetail");
+  var weatherUpdated = document.getElementById("weatherUpdated");
+  var weatherCard = document.getElementById("weatherCard");
+  var themeButton = document.getElementById("themeButton");
+  var spotifyFrame = document.getElementById("spotifyFrame");
+
+  var lastHourText = "";
+  var lastMinuteText = "";
+  var manualTheme = null;
+  var themeOrder = ["sky", "rain", "night"];
+  var themeNames = { sky: "晴空藍", rain: "陰雨灰綠", night: "夜間深藍" };
+  var latestWeather = null;
+  var wakeLock = null;
+  var readerTimer = null;
+
+  function pad(number) { return String(number).padStart(2, "0"); }
+  function round2(number) { return Math.round(number * 100) / 100; }
+
+  function requestWakeLock() {
+    if (!("wakeLock" in navigator)) return;
+    navigator.wakeLock.request("screen").then(function (lock) {
+      wakeLock = lock;
+    }).catch(function () {
+      wakeLock = null;
+    });
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && !desktopScreen.classList.contains("hidden")) requestWakeLock();
+    if (!document.hidden && readerTimer) {
+      clearTimeout(readerTimer);
+      readerTimer = null;
+    }
+  });
+
+  function showDesktop() {
+    bootScreen.classList.add("hidden");
+    desktopScreen.classList.remove("hidden");
+    requestWakeLock();
+    updateClock(true);
+    updateTheme();
+
+    var root = document.documentElement;
+    if (root.requestFullscreen) {
+      root.requestFullscreen().then(function () {
+        if (screen.orientation && screen.orientation.lock) {
+          return screen.orientation.lock("landscape");
+        }
+      }).catch(function () {});
+    }
+  }
+
+  function showBoot() {
+    desktopScreen.classList.add("hidden");
+    bootScreen.classList.remove("hidden");
+    if (screen.orientation && screen.orientation.unlock) {
+      try { screen.orientation.unlock(); } catch (error) {}
+    }
+  }
+
+  document.getElementById("desktopButton").addEventListener("click", showDesktop);
+  document.getElementById("homeButton").addEventListener("click", showBoot);
+
+  document.getElementById("readingButton").addEventListener("click", function () {
+    readerHint.textContent = "正在開啟 ReadEra…";
+    if (screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock("portrait").catch(function () {});
+    }
+
+    readerTimer = setTimeout(function () {
+      readerHint.textContent = "如果 ReadEra 沒有自動開啟，請按 Home 回到桌面，再點 ReadEra 圖示開啟。";
+      readerTimer = null;
+    }, 1800);
+
+    window.location.href =
+      "intent://#Intent;action=android.intent.action.MAIN;" +
+      "category=android.intent.category.LAUNCHER;package=org.readera;end";
+  });
+
+  function flipUnit(flap, oldText) {
+    flap.textContent = oldText;
+    flap.classList.remove("flipping");
+    void flap.offsetWidth;
+    flap.classList.add("flipping");
+  }
+
+  function updateClock(force) {
+    var now = new Date();
+    var hourText = pad(now.getHours());
+    var minuteText = pad(now.getMinutes());
+    var weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+
+    if (force || hourText !== lastHourText || minuteText !== lastMinuteText) {
+      if (!force && lastHourText && hourText !== lastHourText) flipUnit(hourFlap, lastHourText);
+      if (!force && lastMinuteText && minuteText !== lastMinuteText) flipUnit(minuteFlap, lastMinuteText);
+      hourValue.textContent = hourText;
+      minuteValue.textContent = minuteText;
+      lastHourText = hourText;
+      lastMinuteText = minuteText;
+      updateTheme();
+      moveForBurnIn(now);
+    }
+
+    clockDate.textContent =
+      (now.getMonth() + 1) + "月" + now.getDate() + "日 " + weekdays[now.getDay()];
+    document.body.classList.toggle("deep-night", now.getHours() >= 0 && now.getHours() < 6);
+  }
+
+  function moveForBurnIn(now) {
+    var positions = [
+      [0, 0], [3, 1], [5, -1], [2, -3],
+      [-2, -3], [-5, -1], [-3, 2], [1, 3]
+    ];
+    var position = positions[now.getMinutes() % positions.length];
+    document.getElementById("desktopShift").style.transform =
+      "translate(" + position[0] + "px," + position[1] + "px)";
+  }
+
+  function isRainCode(code) {
+    return [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].indexOf(code) !== -1;
+  }
+
+  function automaticTheme() {
+    var hour = new Date().getHours();
+    if (hour >= 19 || hour < 6) return "night";
+    if (latestWeather && isRainCode(latestWeather.code)) return "rain";
+    return "sky";
+  }
+
+  function updateTheme() {
+    var theme = manualTheme || automaticTheme();
+    document.body.dataset.theme = theme;
+    themeButton.textContent = "配色";
+    themeButton.title = themeNames[theme] + (manualTheme ? "" : "（自動）");
+  }
+
+  // 音樂卡：依 CONFIG 組裝 Spotify 嵌入播放器（免費版，瀏覽器登入 Spotify 後可完整播放）
+  spotifyFrame.src = "https://open.spotify.com/embed/playlist/" +
+    encodeURIComponent(CONFIG.spotifyPlaylistId) + "?utm_source=generator&theme=0";
+
+  themeButton.addEventListener("click", function () {
+    var current = manualTheme || automaticTheme();
+    var next = themeOrder[(themeOrder.indexOf(current) + 1) % themeOrder.length];
+    manualTheme = next;
+    updateTheme();
+  });
+
+  function weatherKind(code) {
+    if ([95, 96, 99].indexOf(code) !== -1) return "thunder";
+    if ([71, 73, 75, 77, 85, 86].indexOf(code) !== -1) return "snow";
+    if (isRainCode(code)) return "rain";
+    if ([2, 3, 45, 48].indexOf(code) !== -1) return "cloudy";
+    return "sunny";
+  }
+
+  function weatherDescription(code) {
+    var descriptions = {
+      0: "晴朗", 1: "大致晴朗", 2: "晴時多雲", 3: "陰天",
+      45: "有霧", 48: "有霧", 51: "毛毛雨", 53: "毛毛雨", 55: "毛毛雨",
+      61: "小雨", 63: "下雨", 65: "大雨", 71: "小雪", 73: "下雪", 75: "大雪",
+      80: "陣雨", 81: "陣雨", 82: "強陣雨", 95: "雷雨", 96: "雷雨", 99: "雷雨"
+    };
+    return descriptions[code] || "天氣變化中";
+  }
+
+  function cuteWeatherSvg(kind) {
+    var face = function (cx, cy, eye, ink, blush) {
+      return '<path d="M' + (cx - 17) + ' ' + cy + ' Q' + (cx - 10) + ' ' + (cy - 8) + ' ' + (cx - 3) + ' ' + cy + '" fill="none" stroke="' + ink + '" stroke-width="4.5" stroke-linecap="round"/>' +
+        '<path d="M' + (cx + 3) + ' ' + cy + ' Q' + (cx + 10) + ' ' + (cy - 8) + ' ' + (cx + 17) + ' ' + cy + '" fill="none" stroke="' + ink + '" stroke-width="4.5" stroke-linecap="round"/>' +
+        '<path d="M' + (cx - 7) + ' ' + (cy + 12) + ' Q' + cx + ' ' + (cy + 20) + ' ' + (cx + 7) + ' ' + (cy + 12) + '" fill="none" stroke="' + ink + '" stroke-width="4.5" stroke-linecap="round"/>' +
+        '<ellipse cx="' + (cx - 25) + '" cy="' + (cy + 11) + '" rx="8" ry="5.5" fill="' + blush + '" opacity=".85"/>' +
+        '<ellipse cx="' + (cx + 25) + '" cy="' + (cy + 11) + '" rx="8" ry="5.5" fill="' + blush + '" opacity=".85"/>';
+    };
+
+    var sun =
+      '<g class="sun-rays" stroke="#f5a623" stroke-width="8" stroke-linecap="round">' +
+      '<line x1="128" y1="6" x2="128" y2="24"/><line x1="128" y1="100" x2="128" y2="118"/>' +
+      '<line x1="72" y1="62" x2="90" y2="62"/><line x1="166" y1="62" x2="184" y2="62"/>' +
+      '<line x1="88" y1="22" x2="101" y2="35"/><line x1="155" y1="89" x2="168" y2="102"/>' +
+      '<line x1="168" y1="22" x2="155" y2="35"/><line x1="101" y1="89" x2="88" y2="102"/></g>' +
+      '<circle cx="128" cy="62" r="38" fill="#ffd34d"/>' +
+      '<circle cx="128" cy="62" r="38" fill="none" stroke="#f0a51f" stroke-width="3" opacity=".55"/>' +
+      face(128, 60, 0, "#8a5200", "#ffab9e");
+
+    var cloudBody = function (fill) {
+      return '<ellipse cx="92" cy="128" rx="62" ry="40" fill="' + fill + '"/>' +
+        '<circle cx="58" cy="114" r="34" fill="' + fill + '"/>' +
+        '<circle cx="96" cy="94" r="43" fill="' + fill + '"/>' +
+        '<circle cx="132" cy="116" r="32" fill="' + fill + '"/>';
+    };
+
+    var hugCloud =
+      '<g class="cute-bob">' + cloudBody("#ffffff") +
+      face(88, 122, 0, "#31506e", "#ffc0b8") +
+      '<g class="hug-arm"><ellipse cx="142" cy="122" rx="30" ry="15" fill="#ffffff" transform="rotate(-28 142 122)"/></g>' +
+      '<ellipse cx="40" cy="140" rx="22" ry="12" fill="#ffffff" transform="rotate(24 40 140)"/>' +
+      '</g>';
+
+    var plainCloud =
+      '<g class="cute-bob">' + cloudBody("#ffffff") + face(92, 122, 0, "#31506e", "#ffc0b8") + '</g>';
+
+    var greyCloud =
+      '<g class="cute-bob">' + cloudBody("#eef3f8") + face(92, 122, 0, "#3d5a76", "#ffc0b8") + '</g>';
+
+    var umbrella =
+      '<g class="umbrella-sway">' +
+      '<path d="M28 82 Q100 -6 172 82 Q154 68 136 82 Q118 68 100 82 Q82 68 64 82 Q46 68 28 82 Z" fill="#ff8fa3" stroke="#e56b84" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M64 82 Q82 20 100 8 Q118 20 136 82" fill="none" stroke="#e56b84" stroke-width="3" opacity=".6"/>' +
+      '<line x1="100" y1="80" x2="100" y2="128" stroke="#8a5a3b" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M100 128 Q100 144 114 142" fill="none" stroke="#8a5a3b" stroke-width="6" stroke-linecap="round"/></g>';
+
+    var drop = function (x, y, delay) {
+      return '<g class="rain-drop" style="animation-delay:' + delay + 's">' +
+        '<path d="M' + x + ' ' + y + ' Q' + (x + 11) + ' ' + (y + 18) + ' ' + (x + 9) + ' ' + (y + 27) +
+        ' Q' + (x + 7) + ' ' + (y + 36) + ' ' + x + ' ' + (y + 36) +
+        ' Q' + (x - 7) + ' ' + (y + 36) + ' ' + (x - 9) + ' ' + (y + 27) +
+        ' Q' + (x - 11) + ' ' + (y + 18) + ' ' + x + ' ' + y + ' Z" fill="#6db3ec"/>' +
+        '<circle cx="' + (x - 3) + '" cy="' + (y + 25) + '" r="1.8" fill="#174a73"/>' +
+        '<circle cx="' + (x + 3) + '" cy="' + (y + 25) + '" r="1.8" fill="#174a73"/>' +
+        '<path d="M' + (x - 3) + ' ' + (y + 30) + ' Q' + x + ' ' + (y + 33) + ' ' + (x + 3) + ' ' + (y + 30) + '" fill="none" stroke="#174a73" stroke-width="2" stroke-linecap="round"/></g>';
+    };
+    var rain = drop(48, 150, 0) + drop(100, 158, .35) + drop(152, 150, .7);
+
+    var flake = function (x, y, delay) {
+      return '<g class="snow-flake" style="animation-delay:' + delay + 's">' +
+        '<text x="' + x + '" y="' + y + '" font-size="34" font-weight="900" fill="#7fb6dd">✻</text>' +
+        '<circle cx="' + (x + 12) + '" cy="' + (y - 8) + '" r="2" fill="#ffffff"/></g>';
+    };
+    var snow = flake(36, 182, 0) + flake(88, 190, .6) + flake(140, 182, 1.1);
+    var scarf =
+      '<path d="M52 148 Q92 164 132 148 L136 164 Q92 182 48 164 Z" fill="#ff8fa3"/>' +
+      '<rect x="118" y="158" width="18" height="34" rx="7" fill="#ff8fa3" transform="rotate(10 127 175)"/>' +
+      '<line x1="118" y1="186" x2="138" y2="190" stroke="#e56b84" stroke-width="4" stroke-linecap="round"/>';
+
+    var thunder =
+      '<path d="M104 148 L72 192 L98 192 L82 226 L132 176 L104 176 L124 148 Z" fill="#ffd34d" stroke="#e69b00" stroke-width="4" stroke-linejoin="round"/>' +
+      '<circle cx="100" cy="184" r="3" fill="#8a5200"/><circle cx="112" cy="184" r="3" fill="#8a5200"/>' +
+      '<path d="M101 193 Q106 198 111 193" fill="none" stroke="#8a5200" stroke-width="3" stroke-linecap="round"/>';
+
+    var backCloud =
+      '<g opacity=".72"><ellipse cx="140" cy="86" rx="46" ry="29" fill="#dbe9f5"/>' +
+      '<circle cx="118" cy="72" r="27" fill="#dbe9f5"/><circle cx="152" cy="66" r="24" fill="#dbe9f5"/></g>';
+
+    var content = "";
+    if (kind === "sunny") content = sun + hugCloud;
+    else if (kind === "cloudy") content = backCloud + plainCloud;
+    else if (kind === "rain") content = umbrella + greyCloud + rain;
+    else if (kind === "snow") content = plainCloud + scarf + snow;
+    else if (kind === "thunder") content = greyCloud + thunder;
+
+    return '<svg viewBox="0 0 200 232" width="100%" height="100%" role="img" aria-label="可愛天氣圖示">' +
+      content + "</svg>";
+  }
+
+  function placeName(latitude, longitude) {
+    if (latitude >= 24.94 && latitude <= 25.06 && longitude >= 121.44 && longitude <= 121.58) {
+      return "永和";
+    }
+    if (latitude >= 23.85 && latitude <= 24.4 && longitude >= 120.35 && longitude <= 121.05) {
+      return "台中";
+    }
+    return "目前位置";
+  }
+
+  function renderWeather(data) {
+    latestWeather = data;
+    weatherIcon.innerHTML = cuteWeatherSvg(weatherKind(data.code));
+    weatherPlace.textContent = data.place;
+    weatherTemp.textContent = Math.round(data.temperature) + "°C";
+    weatherDetail.innerHTML =
+      "<span>" + weatherDescription(data.code) + "</span>" +
+      "<span>降雨機率 " + Math.round(data.rainProbability) + "%</span>" +
+      "<span>體感 " + Math.round(data.apparentTemperature) + "°C</span>";
+    weatherUpdated.textContent = (data.source ? data.source + "・" : "") + "已更新 " + data.updatedText;
+    updateTheme();
+  }
+
+  function loadCachedWeather() {
+    try {
+      var cached = localStorage.getItem("desktop-v4-weather") || localStorage.getItem("desktop-v3-weather");
+      if (cached) {
+        var data = JSON.parse(cached);
+        // 只顯示上次成功定位地點的天氣；沒有 located 標記的舊快取不採用
+        if (data && data.located) renderWeather(data);
+      }
+    } catch (error) {}
+  }
+
+  var weatherSeq = 0;
+  var weatherLocating = false;
+
+  function fetchWeather(latitude, longitude, attempt, seq, opts) {
+    opts = opts || {};
+    attempt = attempt || 0;
+    if (!seq) seq = ++weatherSeq;
+    var lat = round2(latitude);
+    var lon = round2(longitude);
+    var url =
+      "https://api.open-meteo.com/v1/forecast?latitude=" + encodeURIComponent(lat) +
+      "&longitude=" + encodeURIComponent(lon) +
+      "&current=temperature_2m,apparent_temperature,weather_code,is_day" +
+      "&hourly=precipitation_probability&forecast_days=1&timezone=auto";
+
+    weatherUpdated.textContent = attempt > 0 ? "抓取天氣中…（重試）" : "抓取天氣中…";
+    var controller = null;
+    var timer = null;
+    var options = {};
+    if (typeof AbortController !== "undefined") {
+      controller = new AbortController();
+      options.signal = controller.signal;
+      timer = setTimeout(function () { controller.abort(); }, 8000);
+    }
+
+    return fetch(url, options).then(function (response) {
+      if (timer) clearTimeout(timer);
+      if (!response.ok) throw new Error("weather request failed");
+      return response.json();
+    }).then(function (json) {
+      if (seq !== weatherSeq) return;
+      var current = json.current || {};
+      var hourly = json.hourly || {};
+      var times = hourly.time || [];
+      var probabilities = hourly.precipitation_probability || [];
+      var currentHour = String(current.time || "").slice(0, 13);
+      var index = times.findIndex(function (time) {
+        return String(time).slice(0, 13) === currentHour;
+      });
+      if (index < 0) index = Math.min(new Date().getHours(), probabilities.length - 1);
+
+      var now = new Date();
+      var data = {
+        located: true,
+        place: opts.placeOverride || placeName(lat, lon),
+        source: opts.source || "",
+        temperature: current.temperature_2m,
+        apparentTemperature: current.apparent_temperature,
+        code: current.weather_code,
+        rainProbability: probabilities[index] || 0,
+        updatedText: pad(now.getHours()) + ":" + pad(now.getMinutes())
+      };
+      renderWeather(data);
+      try { localStorage.setItem("desktop-v4-weather", JSON.stringify(data)); } catch (error) {}
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
+      if (seq !== weatherSeq) return;
+      if (attempt < 1) {
+        return new Promise(function (resolve) { setTimeout(resolve, 1500); })
+          .then(function () { return fetchWeather(latitude, longitude, attempt + 1, seq, opts); });
+      }
+      if (!latestWeather) {
+        weatherIcon.innerHTML = cuteWeatherSvg("cloudy");
+        weatherDetail.textContent = "網路連不上天氣服務，請確認 Wi-Fi，點這裡重試";
+        weatherUpdated.textContent = "抓取失敗";
+      } else {
+        weatherDetail.textContent = "網路連不上天氣服務，請確認 Wi-Fi，點這裡重試";
+        weatherUpdated.textContent = "抓取失敗，顯示 " + latestWeather.updatedText + " 資料";
+      }
+    });
+  }
+
+  function showLocating() {
+    weatherLocating = true;
+    if (latestWeather) {
+      // 已有上次成功定位的天氣先保留顯示，註明正在重新定位
+      weatherUpdated.textContent = "定位中…";
+    } else {
+      weatherIcon.innerHTML = cuteWeatherSvg("cloudy");
+      weatherPlace.textContent = "目前位置";
+      weatherTemp.textContent = "--°C";
+      weatherDetail.textContent = "定位中…";
+      weatherUpdated.textContent = "定位中…";
+    }
+  }
+
+  function showLocationFailed(error) {
+    weatherLocating = false;
+    var code = error && error.code;
+    var message;
+    if (code === 1) {
+      message = "位置權限被拒，請到 Chrome 設定允許，點這裡重試";
+    } else if (code === 2) {
+      message = "定位不可用，請確認手機定位已開啟，點這裡重試";
+    } else if (code === 3) {
+      message = "定位逾時，點這裡重試";
+    } else {
+      message = "定位失敗，請允許位置權限，點這裡重試";
+    }
+    if (!latestWeather) {
+      weatherIcon.innerHTML = cuteWeatherSvg("cloudy");
+      weatherPlace.textContent = "定位失敗";
+      weatherTemp.textContent = "--°C";
+    }
+    weatherDetail.textContent = message;
+    weatherUpdated.textContent = "定位失敗";
+  }
+
+  var manualPlace = null;
+  var PLACES = {
+    yonghe: { name: "永和", lat: 25.01, lon: 121.52 },
+    taichung: { name: "台中", lat: 24.14, lon: 120.68 }
+  };
+
+  function locateByIp(seq) {
+    weatherUpdated.textContent = "依網路位置定位中…";
+    var controller = null, timer = null, options = {};
+    if (typeof AbortController !== "undefined") {
+      controller = new AbortController();
+      options.signal = controller.signal;
+      timer = setTimeout(function () { controller.abort(); }, 8000);
+    }
+    fetch("https://ipapi.co/json/", options).then(function (r) {
+      if (timer) clearTimeout(timer);
+      if (!r.ok) throw new Error("ip locate failed");
+      return r.json();
+    }).then(function (json) {
+      if (seq !== weatherSeq) return;
+      weatherLocating = false;
+      var lat = json && json.latitude, lon = json && json.longitude;
+      if (json.error || lat === null || lat === undefined || lon === null || lon === undefined) {
+        throw new Error("ip locate empty");
+      }
+      var near = placeName(round2(lat), round2(lon));
+      fetchWeather(lat, lon, 0, seq, {
+        placeOverride: near !== "目前位置" ? near : (json.city || "目前位置"),
+        source: "依網路位置"
+      });
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
+      if (seq !== weatherSeq) return;
+      showLocationFailed(null);
+      weatherDetail.textContent = "定位失敗，可點下方永和／台中，或點這裡重試";
+    });
+  }
+
+  function refreshWeather() {
+    if (weatherLocating) return;
+    var seq = ++weatherSeq;
+    if (manualPlace && PLACES[manualPlace]) {
+      var place = PLACES[manualPlace];
+      fetchWeather(place.lat, place.lon, 0, seq, { placeOverride: place.name, source: "手動選擇" });
+      return;
+    }
+    showLocating();
+    if (!navigator.geolocation) { locateByIp(seq); return; }
+    function tryLocate(highAccuracy) {
+      if (highAccuracy) weatherUpdated.textContent = "定位中…（精確定位）";
+      navigator.geolocation.getCurrentPosition(function (position) {
+        if (seq !== weatherSeq) return;
+        weatherLocating = false;
+        fetchWeather(position.coords.latitude, position.coords.longitude, 0, seq, { source: "定位" });
+      }, function (error) {
+        if (seq !== weatherSeq) return;
+        if (!highAccuracy && error && error.code !== 1) {
+          tryLocate(true);
+        } else {
+          weatherLocating = false;
+          locateByIp(seq);
+        }
+      }, {
+        enableHighAccuracy: highAccuracy,
+        timeout: highAccuracy ? 15000 : 10000,
+        maximumAge: 30 * 60 * 1000
+      });
+    }
+    tryLocate(false);
+  }
+
+  document.querySelectorAll(".place-button").forEach(function (button) {
+    button.addEventListener("click", function (event) {
+      event.stopPropagation();
+      document.querySelectorAll(".place-button").forEach(function (b) {
+        b.classList.toggle("active", b === button);
+      });
+      manualPlace = button.dataset.place === "auto" ? null : button.dataset.place;
+      weatherLocating = false;
+      refreshWeather();
+    });
+  });
+
+  // 點天氣卡重新定位（定位失敗或讀不到天氣時重試）
+  weatherCard.addEventListener("click", refreshWeather);
+
+  function renderConfigCards() {
+    var eventList = document.getElementById("eventList");
+    eventList.innerHTML = CONFIG.events.map(function (event) {
+      return '<div class="event-row"><span class="event-time">' + event.time +
+        '</span><span class="event-title">' + event.title + "</span></div>";
+    }).join("");
+
+  }
+
+  var photoIndex = 0;
+  function renderPhoto() {
+    var photo = CONFIG.photos[photoIndex % CONFIG.photos.length];
+    var slide = document.querySelector('[data-slide="photo"]');
+    slide.style.background = photo.gradient;
+    document.getElementById("photoPlace").textContent = photo.place;
+    document.getElementById("photoNote").textContent = photo.note;
+    photoIndex += 1;
+  }
+
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".carousel-slide"));
+  var labels = Array.prototype.slice.call(document.querySelectorAll("#carouselLabels span"));
+  var dotsWrap = document.getElementById("carouselDots");
+  var pauseBadge = document.getElementById("pauseBadge");
+  var carouselIndex = 0;
+  var carouselPaused = false;
+  var carouselTimer = null;
+
+  slides.forEach(function (_, index) {
+    var dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "dot";
+    dot.setAttribute("aria-label", "切換到第 " + (index + 1) + " 張卡片");
+    dot.addEventListener("click", function (event) {
+      event.stopPropagation();
+      showSlide(index, true);
+    });
+    dotsWrap.appendChild(dot);
+  });
+  var dots = Array.prototype.slice.call(dotsWrap.children);
+
+  function showSlide(index, restartTimer) {
+    carouselIndex = (index + slides.length) % slides.length;
+    if (slides[carouselIndex].dataset.slide === "photo") renderPhoto();
+    slides.forEach(function (slide, i) {
+      slide.classList.toggle("active", i === carouselIndex);
+    });
+    labels.forEach(function (label, i) {
+      label.classList.toggle("active", i === carouselIndex);
+    });
+    dots.forEach(function (dot, i) {
+      dot.classList.toggle("active", i === carouselIndex);
+    });
+    if (restartTimer) restartCarousel();
+  }
+
+  function restartCarousel() {
+    clearInterval(carouselTimer);
+    if (!carouselPaused) {
+      carouselTimer = setInterval(function () {
+        showSlide(carouselIndex + 1, false);
+      }, CONFIG.carouselIntervalMs);
+    }
+  }
+
+  var carouselCard = document.getElementById("carouselCard");
+  var pointerStartX = null;
+  var suppressClick = false;
+
+  carouselCard.addEventListener("pointerdown", function (event) {
+    pointerStartX = event.clientX;
+  });
+  carouselCard.addEventListener("pointerup", function (event) {
+    if (pointerStartX === null) return;
+    var dx = event.clientX - pointerStartX;
+    pointerStartX = null;
+    if (Math.abs(dx) > 55) {
+      suppressClick = true;
+      showSlide(carouselIndex + (dx < 0 ? 1 : -1), true);
+      setTimeout(function () { suppressClick = false; }, 250);
+    }
+  });
+  carouselCard.addEventListener("click", function (event) {
+    if (suppressClick || event.target.closest(".dot")) return;
+    carouselPaused = !carouselPaused;
+    pauseBadge.classList.toggle("show", carouselPaused);
+    restartCarousel();
+  });
+
+  renderConfigCards();
+  loadCachedWeather();
+  if (!latestWeather) weatherIcon.innerHTML = cuteWeatherSvg("cloudy");
+  showSlide(0, false);
+  restartCarousel();
+  updateClock(true);
+  updateTheme();
+  refreshWeather();
+
+  setInterval(function () { updateClock(false); }, 1000);
+  setInterval(refreshWeather, CONFIG.weatherRefreshMs);
+})();
+</script>
+</body>
+</html>
