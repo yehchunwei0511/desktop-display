@@ -722,7 +722,7 @@ window.CONFIG = {
 
 <main id="bootScreen" aria-label="開機選擇">
   <h1 class="boot-title">今天想做什麼？</h1>
-  <p class="boot-subtitle">讀電子書，或看桌面（v52）</p>
+  <p class="boot-subtitle">讀電子書，或看桌面（v54）</p>
   <div class="boot-actions">
     <button id="readingButton" class="boot-button reading" type="button">
       <span class="icon" aria-hidden="true">📖</span>
@@ -733,6 +733,11 @@ window.CONFIG = {
       <span class="icon" aria-hidden="true">🕰️</span>
       <span class="label">桌面</span>
       <span class="hint">時間・天氣・行程</span>
+    </button>
+    <button id="exitButton" class="boot-button" type="button">
+      <span class="icon" aria-hidden="true">🚪</span>
+      <span class="label">離開</span>
+      <span class="hint">結束這個 App</span>
     </button>
   </div>
   <div id="readerHint" role="status" aria-live="polite"></div>
@@ -912,6 +917,12 @@ window.CONFIG = {
       window.__wakeUntil = Date.now() + 3 * 60 * 1000;
       document.body.classList.remove("deep-night");
     }
+  });
+  document.getElementById("exitButton").addEventListener("click", function () {
+    window.close();
+    setTimeout(function () {
+      document.body.innerHTML = '<div style="display:flex;height:100%;align-items:center;justify-content:center;font-size:24px;font-weight:800;padding:24px;text-align:center">已離開，請按手機的返回或主畫面鍵關閉</div>';
+    }, 300);
   });
   document.getElementById("homeButton").addEventListener("click", showBoot);
 
@@ -1449,6 +1460,7 @@ window.CONFIG = {
     var attempts = [
       url,
       "https://api.allorigins.win/raw?url=" + encodeURIComponent(url),
+      "https://api.allorigins.win/get?url=" + encodeURIComponent(url),
       "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(url),
       "https://corsproxy.io/?url=" + encodeURIComponent(url),
       "https://proxy.cors.sh/" + url,
@@ -1462,6 +1474,9 @@ window.CONFIG = {
       }
       fetch(attempts[i]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
         .then(function (text) {
+          if (text.trim().charAt(0) === "{") {
+            try { text = JSON.parse(text).contents || text; } catch (e) {}
+          }
           if (text.indexOf("BEGIN:VCALENDAR") < 0) throw new Error("not ics");
           localStorage.setItem("desktopEvents", JSON.stringify(parseIcs(text)));
           renderConfigCards();
@@ -2040,7 +2055,11 @@ window.CONFIG = {
         opt.textContent = "第 " + (i + 1) + " 章"; tocSelect.appendChild(opt);
       });
       loadAllChapters(saved);
-    }).catch(function () { titleEl.textContent = "這本書打不開，檔案可能損壞"; });
+    }).catch(function (err) {
+      titleEl.textContent = "這本書打不開";
+      shelf.style.display = "none"; body.style.display = "block";
+      body.innerHTML = "<p>無法開啟《" + b.title + "》。</p><p>可能原因：檔案有 DRM 保護、不是標準 EPUB、或檔案損壞。Kindle 能讀不代表一般閱讀器能讀，Amazon 格式常有保護。</p><p style='opacity:.6;font-size:14px'>錯誤：" + (err && err.message ? err.message : err) + "</p>";
+    });
   }
 
   function chapterHtml(idx) {
@@ -2048,11 +2067,28 @@ window.CONFIG = {
     var dir = path.indexOf("/") >= 0 ? path.slice(0, path.lastIndexOf("/") + 1) : "";
     return current.zip.file(path).async("string").then(function (htmlText) {
       var doc = new DOMParser().parseFromString(htmlText, "text/html");
-      Array.prototype.forEach.call(doc.querySelectorAll("script,style,link"), function (n) { n.remove(); });
+      Array.prototype.forEach.call(doc.querySelectorAll("script,link"), function (n) { n.remove(); });
+      Array.prototype.forEach.call(doc.querySelectorAll("svg image, image"), function (im) {
+        var href = im.getAttribute("xlink:href") || im.getAttribute("href");
+        if (!href) return;
+        var img = doc.createElement("img"); img.setAttribute("src", href);
+        img.style.width = "100%";
+        var svg = im.closest ? im.closest("svg") : null;
+        (svg || im).replaceWith(img);
+      });
       var imgs = Array.prototype.slice.call(doc.querySelectorAll("img"));
       return Promise.all(imgs.map(function (img) {
         var src = img.getAttribute("src"); if (!src) return;
-        var f = current.zip.file(joinPath(dir, src)); if (!f) return;
+        var f = current.zip.file(joinPath(dir, src)) ||
+          current.zip.file(decodeURIComponent(joinPath(dir, src)));
+        if (!f) {
+          var baseName = src.split("/").pop();
+          var found = Object.keys(current.zip.files).find(function (k) {
+            return k.split("/").pop() === baseName;
+          });
+          if (found) f = current.zip.file(found);
+        }
+        if (!f) return;
         return f.async("blob").then(function (bl) { img.src = URL.createObjectURL(bl); });
       })).then(function () { return doc.body.innerHTML; });
     });
