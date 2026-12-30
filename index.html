@@ -709,7 +709,7 @@ window.CONFIG = {
 
 <main id="bootScreen" aria-label="開機選擇">
   <h1 class="boot-title">今天想做什麼？</h1>
-  <p class="boot-subtitle">讀電子書，或看桌面（v46）</p>
+  <p class="boot-subtitle">讀電子書，或看桌面（v47）</p>
   <div class="boot-actions">
     <button id="readingButton" class="boot-button reading" type="button">
       <span class="icon" aria-hidden="true">📖</span>
@@ -1336,6 +1336,7 @@ window.CONFIG = {
         fetchWeather(position.coords.latitude, position.coords.longitude, 0, seq, { source: "定位" });
       }, function (error) {
         if (seq !== weatherSeq) return;
+        weatherUpdated.textContent = "定位錯誤代碼 " + (error && error.code) + "，改用網路位置";
         if (!highAccuracy && error && error.code !== 1) {
           tryLocate(true);
         } else {
