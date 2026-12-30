@@ -433,7 +433,7 @@
     font-weight: 800;
     opacity: .92;
   }
-  .event-list { display: grid; gap: 1.5vmin; }
+  .event-list { display: grid; gap: 1.5vmin; color: #17365d; font-size: clamp(20px, 3.2vmin, 36px); font-weight: 800; }
   .event-row {
     display: flex;
     flex-direction: row;
@@ -479,6 +479,7 @@
     font-weight: 900;
     white-space: nowrap;
   }
+  .carousel-labels span { cursor: pointer; padding: 6px 10px; }
   .carousel-labels .active { color: #0d2748; text-decoration: underline; text-underline-offset: .5vmin; }
   .dots { display: flex; gap: 1.1vmin; align-items: center; }
   .dot {
@@ -571,7 +572,7 @@
     .right-column .flip-card { flex-basis: 34vw; }
     .right-column .flip-colon { font-size: clamp(44px, 11vw, 100px); }
     #clockDate { font-size: clamp(28px, 7.5vw, 54px); }
-    .carousel-labels { display: none; }
+    .carousel-labels { font-size: 20px; }
   }
 
   /* ===== 電子書閱讀介面 ===== */
@@ -644,7 +645,7 @@ window.CONFIG = {
     singalong: ["mGeiABBB5f8","UB8btikqH1s","jnDJdGXN8BI","XfI5DwNj9oc","Cs8s969R5wI","pzmhRVRU7Gs","3UQbpImBYi4"]
   },
 
-  // 今日行程範例：之後可換成 Google 行事曆讀到的真實資料
+  // 接下來的行程範例：之後可換成 Google 行事曆讀到的真實資料
   events: [
     { time: "12:10", title: "拿東西給湞伊" },
     { time: "19:30", title: "達摩棒球隊球員大會" }
@@ -674,7 +675,7 @@ window.CONFIG = {
 
 <main id="bootScreen" aria-label="開機選擇">
   <h1 class="boot-title">今天想做什麼？</h1>
-  <p class="boot-subtitle">讀電子書，或看桌面（v34）</p>
+  <p class="boot-subtitle">讀電子書，或看桌面（v38）</p>
   <div class="boot-actions">
     <button id="readingButton" class="boot-button reading" type="button">
       <span class="icon" aria-hidden="true">📖</span>
@@ -712,6 +713,9 @@ window.CONFIG = {
           <div id="carouselDots" class="dots" aria-label="切換卡片"></div>
           <div id="carouselLabels" class="carousel-labels">
             <span>照片</span><span>行事曆</span>
+              <button type="button" id="calImportBtn" class="small-button">匯入行事曆</button>
+              <button type="button" id="calAutoBtn" class="small-button">自動更新設定</button>
+              <input type="file" id="calInput" accept=".ics,text/calendar" hidden>
             <button type="button" id="photoPickBtn" class="small-button">選照片</button>
             <input type="file" id="photoInput" accept="image/*" multiple hidden>
           </div>
@@ -832,6 +836,8 @@ window.CONFIG = {
     bootScreen.classList.add("hidden");
     desktopScreen.classList.remove("hidden");
     document.body.classList.remove("deep-night");
+    renderConfigCards();
+    if (typeof refreshCalendarFromUrl === "function") refreshCalendarFromUrl();
     if (typeof showSlide === "function") showSlide(0, true);
     loadLocalPhotos();
     requestWakeLock();
@@ -1318,12 +1324,99 @@ window.CONFIG = {
 
   function renderConfigCards() {
     var eventList = document.getElementById("eventList");
-    eventList.innerHTML = CONFIG.events.map(function (event) {
-      return '<div class="event-row"><span class="event-time">' + event.time +
-        '</span><span class="event-title">' + event.title + "</span></div>";
+    var saved = [];
+    try { saved = JSON.parse(localStorage.getItem("desktopEvents") || "[]"); } catch (e) {}
+    var now = Date.now();
+    var upcoming = saved.filter(function (e) { return e.start >= now - 3600000; })
+      .sort(function (a, b) { return a.start - b.start; }).slice(0, 8);
+    if (!upcoming.length) {
+      eventList.innerHTML = '<div class="event-row"><span class="event-title">尚未匯入行事曆，點下方「匯入行事曆」選 .ics 檔</span></div>';
+      return;
+    }
+    var fmt = function (ts) {
+      var d = new Date(ts);
+      var wk = "日一二三四五六"[d.getDay()];
+      var hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
+      return (d.getMonth() + 1) + "/" + d.getDate() + "（" + wk + "）" + (hh === "00" && mm === "00" ? "全天" : hh + ":" + mm);
+    };
+    eventList.innerHTML = upcoming.map(function (event) {
+      var t = document.createElement("div");
+      t.innerHTML = '<div class="event-row"><span class="event-time"></span><span class="event-title"></span></div>';
+      t.querySelector(".event-time").textContent = fmt(event.start);
+      t.querySelector(".event-title").textContent = event.title;
+      return t.innerHTML;
     }).join("");
-
   }
+  function parseIcs(text) {
+    text = text.replace(/\r\n[ \t]/g, "").replace(/\n[ \t]/g, "");
+    var events = [];
+    text.split("BEGIN:VEVENT").slice(1).forEach(function (block) {
+      var title = (block.match(/SUMMARY[^:]*:(.*)/) || [])[1];
+      var dt = (block.match(/DTSTART[^:]*:(\d{8}(?:T\d{6}Z?)?)/) || [])[1];
+      if (!title || !dt) return;
+      var start;
+      if (dt.length === 8) {
+        start = new Date(+dt.slice(0,4), +dt.slice(4,6)-1, +dt.slice(6,8)).getTime();
+      } else if (dt.endsWith("Z")) {
+        start = Date.UTC(+dt.slice(0,4), +dt.slice(4,6)-1, +dt.slice(6,8),
+          +dt.slice(9,11), +dt.slice(11,13), +dt.slice(13,15));
+      } else {
+        start = new Date(+dt.slice(0,4), +dt.slice(4,6)-1, +dt.slice(6,8),
+          +dt.slice(9,11), +dt.slice(11,13), +dt.slice(13,15)).getTime();
+      }
+      events.push({ start: start, title: title.trim().replace(/\\,/g, ",") });
+      var rrule = (block.match(/RRULE:(.*)/) || [])[1] || "";
+      var freq = (rrule.match(/FREQ=(DAILY|WEEKLY|MONTHLY)/) || [])[1];
+      if (freq) {
+        var step = freq === "DAILY" ? 86400000 : freq === "WEEKLY" ? 604800000 : 2592000000;
+        var until = (rrule.match(/UNTIL=(\d{8})/) || [])[1];
+        var limit = until ? new Date(+until.slice(0,4), +until.slice(4,6)-1, +until.slice(6,8)).getTime()
+                          : Date.now() + 180 * 86400000;
+        for (var t = start + step; t <= limit && t < Date.now() + 180 * 86400000; t += step) {
+          events.push({ start: t, title: title.trim() });
+        }
+      }
+    });
+    return events;
+  }
+  function refreshCalendarFromUrl() {
+    var url = localStorage.getItem("desktopCalUrl");
+    if (!url) return;
+    fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .catch(function () {
+        return fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(url))
+          .then(function (r) { return r.text(); });
+      })
+      .then(function (text) {
+        if (text.indexOf("BEGIN:VCALENDAR") < 0) return;
+        localStorage.setItem("desktopEvents", JSON.stringify(parseIcs(text)));
+        renderConfigCards();
+      }).catch(function () {});
+  }
+  document.getElementById("calAutoBtn").addEventListener("click", function (e) {
+    e.stopPropagation();
+    var current = localStorage.getItem("desktopCalUrl") || "";
+    var url = prompt("貼上 Google 行事曆秘密 iCal 網址（只存在這支手機，不上傳）", current);
+    if (url === null) return;
+    if (!url.trim()) { localStorage.removeItem("desktopCalUrl"); alert("已取消自動更新"); return; }
+    localStorage.setItem("desktopCalUrl", url.trim());
+    refreshCalendarFromUrl();
+    alert("已設定，正在抓取最新行程");
+  });
+  setInterval(refreshCalendarFromUrl, 30 * 60 * 1000);
+  document.getElementById("calImportBtn").addEventListener("click", function (e) {
+    e.stopPropagation(); document.getElementById("calInput").click();
+  });
+  document.getElementById("calInput").addEventListener("change", function () {
+    var f = this.files && this.files[0]; this.value = "";
+    if (!f) return;
+    f.text().then(function (text) {
+      var events = parseIcs(text);
+      localStorage.setItem("desktopEvents", JSON.stringify(events));
+      renderConfigCards();
+      showSlide(1, true);
+    });
+  });
 
   var photoIndex = 0;
   var localPhotoUrls = [];
