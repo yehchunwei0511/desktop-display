@@ -673,6 +673,9 @@
   #tocSelect { font-size: 14px; padding: 4px; }
   .reader-foot { padding: 6px 10px; gap: 8px; }
   .reader-foot .r-btn { font-size: 15px; padding: 7px; }
+  #readerBody { color: #111 !important; }
+  #readerScreen.theme-night #readerBody { color: #c9d2de !important; }
+  #readerBody section { min-height: 40px; }
 </style>
 </head>
 <body data-theme="sky">
@@ -723,7 +726,7 @@ window.CONFIG = {
 
 <main id="bootScreen" aria-label="開機選擇">
   <h1 class="boot-title">今天想做什麼？</h1>
-  <p class="boot-subtitle">讀電子書，或看桌面（v55）</p>
+  <p class="boot-subtitle">讀電子書，或看桌面（v57）</p>
   <div class="boot-actions">
     <button id="readingButton" class="boot-button reading" type="button">
       <span class="icon" aria-hidden="true">📖</span>
@@ -2097,7 +2100,18 @@ window.CONFIG = {
         }
         if (!f) return;
         return f.async("blob").then(function (bl) { img.src = URL.createObjectURL(bl); });
-      })).then(function () { return doc.body.innerHTML; });
+      })).then(function () {
+        var text = (doc.body.textContent || "").trim();
+        if (!text && !doc.querySelector("img")) {
+          return "<p style='opacity:.6'>（這一章沒有可顯示的文字，可能是圖片頁或受保護內容）</p>";
+        }
+        if (text && doc.body.innerHTML.replace(/<[^>]+>/g, "").trim().length < 20) {
+          return text.split(/\n+/).map(function (t) {
+            var d = document.createElement("p"); d.textContent = t.trim(); return d.outerHTML;
+          }).join("");
+        }
+        return doc.body.innerHTML;
+      });
     });
   }
   function loadAllChapters(saved) {
