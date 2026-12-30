@@ -562,8 +562,8 @@
   body.deep-night #clockDate { opacity: .62; }
 
   @media (orientation: portrait) {
-    .desktop-main { display: flex; flex-direction: column; gap: 2vmin; }
-    .carousel-card { flex: 1.25; min-height: 0; }
+    .desktop-main { display: flex; flex-direction: column; gap: 2vmin; height: 100%; }
+    .carousel-card { flex: 1.25; min-height: 220px; }
     .right-column { flex: 1; display: flex; flex-direction: column; gap: 2vmin; min-height: 0; }
     .top-row { flex: 1; min-height: 0; }
     .clock-card { flex: 1.1; min-height: 0; }
@@ -674,7 +674,7 @@ window.CONFIG = {
 
 <main id="bootScreen" aria-label="開機選擇">
   <h1 class="boot-title">今天想做什麼？</h1>
-  <p class="boot-subtitle">讀電子書，或看桌面（v32）</p>
+  <p class="boot-subtitle">讀電子書，或看桌面（v33）</p>
   <div class="boot-actions">
     <button id="readingButton" class="boot-button reading" type="button">
       <span class="icon" aria-hidden="true">📖</span>
@@ -836,18 +836,8 @@ window.CONFIG = {
     updateTheme();
 
     var root = document.documentElement;
-    var installed = window.matchMedia("(display-mode: fullscreen)").matches ||
-                    window.matchMedia("(display-mode: standalone)").matches;
-    if (installed) {
-      if (screen.orientation && screen.orientation.lock) {
-        screen.orientation.lock("landscape").catch(function () {});
-      }
-    } else if (root.requestFullscreen) {
-      root.requestFullscreen().then(function () {
-        if (screen.orientation && screen.orientation.lock) {
-          return screen.orientation.lock("landscape");
-        }
-      }).catch(function () {});
+    if (screen.orientation && screen.orientation.unlock) {
+      try { screen.orientation.unlock(); } catch (e) {}
     }
   }
 
@@ -1503,6 +1493,15 @@ window.CONFIG = {
     restartCarousel();
   });
 
+  function forceBoot() {
+    document.getElementById("bootScreen").classList.remove("hidden");
+    document.getElementById("desktopScreen").classList.add("hidden");
+    document.getElementById("readerScreen").classList.add("hidden");
+    if (screen.orientation && screen.orientation.unlock) {
+      try { screen.orientation.unlock(); } catch (e) {}
+    }
+  }
+  window.addEventListener("pageshow", forceBoot);
   document.getElementById("bootScreen").classList.remove("hidden");
   document.getElementById("desktopScreen").classList.add("hidden");
   document.getElementById("readerScreen").classList.add("hidden");
