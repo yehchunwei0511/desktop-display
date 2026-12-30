@@ -464,7 +464,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 1.6vmin;
+    flex-wrap: wrap;
+    gap: 1vmin;
     padding: 1vmin 1.6vmin;
     background: rgba(255,255,255,.92);
     color: #17365d;
@@ -479,7 +480,8 @@
     font-weight: 900;
     white-space: nowrap;
   }
-  .carousel-labels span { cursor: pointer; padding: 6px 10px; }
+  .carousel-labels span { cursor: pointer; padding: 6px 8px; }
+  .carousel-footer .small-button { font-size: 16px; padding: 7px 12px; }
   .carousel-labels .active { color: #0d2748; text-decoration: underline; text-underline-offset: .5vmin; }
   .dots { display: flex; gap: 1.1vmin; align-items: center; }
   .dot {
@@ -675,7 +677,7 @@ window.CONFIG = {
 
 <main id="bootScreen" aria-label="開機選擇">
   <h1 class="boot-title">今天想做什麼？</h1>
-  <p class="boot-subtitle">讀電子書，或看桌面（v38）</p>
+  <p class="boot-subtitle">讀電子書，或看桌面（v39）</p>
   <div class="boot-actions">
     <button id="readingButton" class="boot-button reading" type="button">
       <span class="icon" aria-hidden="true">📖</span>
@@ -1382,16 +1384,26 @@ window.CONFIG = {
   function refreshCalendarFromUrl() {
     var url = localStorage.getItem("desktopCalUrl");
     if (!url) return;
-    fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-      .catch(function () {
-        return fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(url))
-          .then(function (r) { return r.text(); });
-      })
-      .then(function (text) {
-        if (text.indexOf("BEGIN:VCALENDAR") < 0) return;
-        localStorage.setItem("desktopEvents", JSON.stringify(parseIcs(text)));
-        renderConfigCards();
-      }).catch(function () {});
+    var attempts = [
+      url,
+      "https://api.allorigins.win/raw?url=" + encodeURIComponent(url),
+      "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(url),
+      "https://corsproxy.io/?url=" + encodeURIComponent(url)
+    ];
+    function tryNext(i) {
+      if (i >= attempts.length) {
+        document.getElementById("eventList").innerHTML =
+          '<div class="event-row"><span class="event-title">行事曆抓取失敗，請確認秘密網址正確，或改用「匯入行事曆」</span></div>';
+        return;
+      }
+      fetch(attempts[i]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (text) {
+          if (text.indexOf("BEGIN:VCALENDAR") < 0) throw new Error("not ics");
+          localStorage.setItem("desktopEvents", JSON.stringify(parseIcs(text)));
+          renderConfigCards();
+        }).catch(function () { tryNext(i + 1); });
+    }
+    tryNext(0);
   }
   document.getElementById("calAutoBtn").addEventListener("click", function (e) {
     e.stopPropagation();
