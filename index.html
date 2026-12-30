@@ -52,6 +52,13 @@
     --accent: #8fc3f2;
     --accent-soft: rgba(79,130,183,.35);
   }
+  body[data-theme="sakura"] { --page-bg: linear-gradient(135deg,#ffe3ec,#fff7f9 52%,#ffeef3); --ink:#6d2c46; --muted:#a06a7d; --card:rgba(255,255,255,.92); --card-soft:rgba(255,255,255,.74); --clock-bg:linear-gradient(160deg,#a34a6b,#6d2c46); --accent:#d16a8f; --accent-soft:#ffdce8; }
+  body[data-theme="matcha"] { --page-bg: linear-gradient(135deg,#e6f2d8,#fbfdf3 52%,#eef6df); --ink:#39512a; --muted:#72845f; --card:rgba(255,255,252,.92); --card-soft:rgba(255,255,252,.74); --clock-bg:linear-gradient(160deg,#5d7d3c,#39512a); --accent:#7da653; --accent-soft:#e2efc9; }
+  body[data-theme="sunset"] { --page-bg: linear-gradient(135deg,#ffe0c2,#fff6ea 52%,#ffd9c9); --ink:#7a3c1e; --muted:#a97a5f; --card:rgba(255,255,255,.92); --card-soft:rgba(255,255,255,.74); --clock-bg:linear-gradient(160deg,#c96a35,#7a3c1e); --accent:#e08a4c; --accent-soft:#ffe3cc; }
+  body[data-theme="lavender"] { --page-bg: linear-gradient(135deg,#e6def7,#faf8ff 52%,#e9e2f8); --ink:#453468; --muted:#7d739c; --card:rgba(255,255,255,.92); --card-soft:rgba(255,255,255,.74); --clock-bg:linear-gradient(160deg,#6d5aa8,#453468); --accent:#8d7cc4; --accent-soft:#e4dcf8; }
+  body[data-theme="ocean"] { --page-bg: linear-gradient(135deg,#d3f0ee,#f4fcfb 52%,#d9f2ec); --ink:#14504e; --muted:#5f8582; --card:rgba(255,255,255,.92); --card-soft:rgba(255,255,255,.74); --clock-bg:linear-gradient(160deg,#1d7a76,#14504e); --accent:#2aa198; --accent-soft:#d2efec; }
+  body[data-theme="wood"] { --page-bg: linear-gradient(135deg,#efe3d3,#fbf7ef 52%,#f0e6d6); --ink:#5a4128; --muted:#8d7860; --card:rgba(255,253,248,.94); --card-soft:rgba(255,253,248,.76); --clock-bg:linear-gradient(160deg,#8a6a45,#5a4128); --accent:#b08a5a; --accent-soft:#eadfc9; }
+  body[data-theme="sumi"] { --page-bg: linear-gradient(135deg,#2b2b2e,#17181a 58%,#232326); --ink:#f2efe9; --muted:#b8b2a6; --card:rgba(44,44,48,.94); --card-soft:rgba(44,44,48,.78); --clock-bg:linear-gradient(160deg,#3a3a3e,#17181a); --accent:#d8c9a3; --accent-soft:rgba(216,201,163,.28); }
   button { font: inherit; cursor: pointer; }
   .hidden { display: none !important; }
 
@@ -709,7 +716,7 @@ window.CONFIG = {
 
 <main id="bootScreen" aria-label="開機選擇">
   <h1 class="boot-title">今天想做什麼？</h1>
-  <p class="boot-subtitle">讀電子書，或看桌面（v47）</p>
+  <p class="boot-subtitle">讀電子書，或看桌面（v48）</p>
   <div class="boot-actions">
     <button id="readingButton" class="boot-button reading" type="button">
       <span class="icon" aria-hidden="true">📖</span>
@@ -840,7 +847,8 @@ window.CONFIG = {
   var lastHourText = "";
   var lastMinuteText = "";
   var manualTheme = null;
-  var themeOrder = ["sky", "rain", "night"];
+  var themeOrder = ["sky", "sakura", "matcha", "sunset", "lavender", "ocean", "wood", "rain", "night", "sumi"];
+  var themeNames = { sky:"晴空藍", sakura:"櫻花粉", matcha:"抹茶綠", sunset:"夕陽橘", lavender:"薰衣草紫", ocean:"海洋青", wood:"暖木棕", rain:"陰雨灰綠", night:"夜間深藍", sumi:"墨色" };
   var themeNames = { sky: "晴空藍", rain: "陰雨灰綠", night: "夜間深藍" };
   var latestWeather = null;
   var wakeLock = null;
@@ -953,7 +961,7 @@ window.CONFIG = {
   function updateTheme() {
     var theme = manualTheme || automaticTheme();
     document.body.dataset.theme = theme;
-    themeButton.textContent = "配色";
+    themeButton.textContent = "配色・" + (themeNames[document.body.dataset.theme] || "");
     themeButton.title = themeNames[theme] + (manualTheme ? "" : "（自動）");
   }
 
