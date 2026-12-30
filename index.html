@@ -562,10 +562,15 @@
   body.deep-night #clockDate { opacity: .62; }
 
   @media (orientation: portrait) {
-    .desktop-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: 42% 58%; }
-    .right-column { grid-template-rows: minmax(0, 1fr) minmax(0, 2fr); }
-    .flip-value, .flip-flap { font-size: clamp(76px, 21vw, 170px); }
-    .flip-colon { font-size: clamp(56px, 14vw, 120px); }
+    .desktop-main { display: flex; flex-direction: column; gap: 2vmin; }
+    .carousel-card { flex: 1.25; min-height: 0; }
+    .right-column { flex: 1; display: flex; flex-direction: column; gap: 2vmin; min-height: 0; }
+    .top-row { flex: 1; min-height: 0; }
+    .clock-card { flex: 1.1; min-height: 0; }
+    .right-column .flip-value, .right-column .flip-flap { font-size: clamp(64px, 17vw, 150px); }
+    .right-column .flip-card { flex-basis: 34vw; }
+    .right-column .flip-colon { font-size: clamp(44px, 11vw, 100px); }
+    #clockDate { font-size: clamp(28px, 7.5vw, 54px); }
     .carousel-labels { display: none; }
   }
 
@@ -669,7 +674,7 @@ window.CONFIG = {
 
 <main id="bootScreen" aria-label="開機選擇">
   <h1 class="boot-title">今天想做什麼？</h1>
-  <p class="boot-subtitle">讀電子書，或看桌面（v31）</p>
+  <p class="boot-subtitle">讀電子書，或看桌面（v32）</p>
   <div class="boot-actions">
     <button id="readingButton" class="boot-button reading" type="button">
       <span class="icon" aria-hidden="true">📖</span>
@@ -1498,6 +1503,9 @@ window.CONFIG = {
     restartCarousel();
   });
 
+  document.getElementById("bootScreen").classList.remove("hidden");
+  document.getElementById("desktopScreen").classList.add("hidden");
+  document.getElementById("readerScreen").classList.add("hidden");
   renderConfigCards();
   loadCachedWeather();
   if (!latestWeather) weatherIcon.innerHTML = cuteWeatherSvg("cloudy");
@@ -1523,6 +1531,7 @@ window.CONFIG = {
     <button type="button" class="r-btn" id="readerThemeBtn">米白</button>
     <button type="button" class="r-btn" id="readerSettingsBtn">版面設定</button>
     <button type="button" class="r-btn" id="readerOrientBtn">橫式</button>
+    <button type="button" class="r-btn" id="pdfFitBtn" style="display:none">最適大小</button>
   </div>
   <div class="reader-bar" id="tocBar" style="display:none">
     <select id="tocSelect" aria-label="目錄"></select>
@@ -1680,6 +1689,7 @@ window.CONFIG = {
   function showShelf() {
     current = null;
     screenEl.classList.remove("reading");
+    document.getElementById("pdfFitBtn").style.display = "none";
     document.getElementById("settingsPanel").classList.remove("open");
     titleEl.textContent = "我的書櫃";
     shelf.style.display = "grid"; body.style.display = "none";
@@ -1699,7 +1709,20 @@ window.CONFIG = {
           img.src = URL.createObjectURL(b.cover); img.alt = b.title; card.appendChild(img);
         } else {
           var fb = document.createElement("div"); fb.className = "book-cover-fallback";
-          fb.textContent = b.title; card.appendChild(fb);
+          var palettes = [
+            "linear-gradient(160deg,#31594b,#12291f)", "linear-gradient(160deg,#7c1d12,#3d0d06)",
+            "linear-gradient(160deg,#243b55,#0e1c2e)", "linear-gradient(160deg,#6d4c2f,#38240f)",
+            "linear-gradient(160deg,#4a3b6b,#211738)", "linear-gradient(160deg,#8a6d1f,#4a3808)"
+          ];
+          var hash = 0; for (var ci = 0; ci < b.title.length; ci++) hash = (hash * 31 + b.title.charCodeAt(ci)) >>> 0;
+          fb.style.background = palettes[hash % palettes.length];
+          fb.innerHTML = '<div style="border:2px solid rgba(243,234,210,.65);border-radius:6px;padding:14px 10px;width:100%;box-sizing:border-box">' +
+            '<div style="font-size:13px;letter-spacing:.35em;opacity:.8;margin-bottom:10px">葉老師書櫃</div>' +
+            '<div class="fb-title"></div>' +
+            (b.author ? '<div style="font-size:15px;margin-top:12px;opacity:.85"></div>' : "") + "</div>";
+          fb.querySelector(".fb-title").textContent = b.title;
+          if (b.author) fb.querySelectorAll("div")[3].textContent = b.author;
+          card.appendChild(fb);
           var donor = books.find(function (o) {
             if (o.id === b.id || !o.cover) return false;
             var key = o.title.replace(/[^\u4e00-\u9fff]/g, "").slice(0, 4);
@@ -1784,6 +1807,7 @@ window.CONFIG = {
                     chapters: new Array(doc.numPages) };
         if (current.chapter >= doc.numPages) current.chapter = 0;
         titleEl.textContent = b.title;
+        document.getElementById("pdfFitBtn").style.display = "";
         shelf.style.display = "none"; body.style.display = "block";
         tocBar.style.display = "flex"; foot.style.display = "flex";
         tocSelect.innerHTML = "";
@@ -2002,6 +2026,15 @@ window.CONFIG = {
   });
   applySettings();
 
+  document.getElementById("pdfFitBtn").addEventListener("click", function () {
+    fontSize = 24; applyFont();
+    if (current && current.pdf) showPdfPage(current.chapter);
+  });
+  window.addEventListener("orientationchange", function () {
+    setTimeout(function () {
+      if (current && current.pdf && fontSize === 24) showPdfPage(current.chapter);
+    }, 350);
+  });
   var readerLandscape = false;
   document.getElementById("readerOrientBtn").addEventListener("click", function () {
     readerLandscape = !readerLandscape;
