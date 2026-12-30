@@ -250,7 +250,7 @@
   }
   .top-row {
     display: grid;
-    grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+    grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
     gap: 2.2vmin;
     min-width: 0;
     min-height: 0;
@@ -263,15 +263,15 @@
     align-items: center;
     justify-content: center;
     gap: .4vmin;
-    padding: 1.2vmin 1.6vmin 5.2vmin;
+    padding: 1vmin 1.4vmin 1.2vmin;
     text-align: center;
     min-width: 0;
     min-height: 0;
     cursor: pointer;
   }
   #weatherIcon {
-    width: clamp(64px, 11vmin, 130px);
-    height: clamp(58px, 10vmin, 118px);
+    width: clamp(48px, 8vmin, 96px);
+    height: clamp(44px, 7.2vmin, 86px);
     flex: 0 1 auto;
     min-width: 0;
     min-height: 0;
@@ -286,13 +286,13 @@
     flex-wrap: wrap;
     gap: .4vmin 1.2vmin;
     min-width: 0;
-    font-size: clamp(20px, 3.1vmin, 38px);
+    font-size: clamp(18px, 2.7vmin, 34px);
     font-weight: 900;
     line-height: 1.15;
   }
   #weatherPlace { min-width: 0; overflow-wrap: anywhere; }
   .weather-temp {
-    font-size: clamp(30px, 5.2vmin, 64px);
+    font-size: clamp(26px, 4.4vmin, 54px);
     line-height: 1.05;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -300,29 +300,28 @@
   .weather-detail {
     margin-top: .6vmin;
     color: var(--muted);
-    font-size: clamp(15px, 2.3vmin, 28px);
+    font-size: clamp(14px, 2vmin, 25px);
     font-weight: 800;
     line-height: 1.35;
     overflow-wrap: anywhere;
   }
   .weather-detail span { display: inline-block; margin: 0 .7vmin; }
-  .place-buttons { display:flex; gap:1vmin; justify-content:center; margin-top:.8vmin; }
+  .place-buttons { display:flex; gap:.8vmin; justify-content:center; margin-top:.7vmin; flex-wrap:nowrap; }
   .place-button {
     border:2px solid var(--accent); background:transparent; color:var(--text);
     border-radius:999px; padding:.3vmin 1.6vmin;
-    font-size:clamp(14px,2.1vmin,26px); font-weight:800; cursor:pointer;
+    font-size:clamp(13px,1.9vmin,23px); font-weight:800; cursor:pointer; white-space:nowrap;
   }
   .place-button.active { background:var(--accent); color:#fff; }
   #weatherUpdated {
-    position: absolute;
-    left: 0; right: 0;
-    bottom: 1vmin;
+    margin-top: .5vmin;
     text-align: center;
     color: var(--muted);
-    font-size: clamp(14px, 2vmin, 24px);
+    font-size: clamp(12px, 1.7vmin, 21px);
     font-weight: 700;
-    opacity: .7;
+    opacity: .75;
     pointer-events: none;
+    white-space: nowrap;
   }
 
 
@@ -338,17 +337,22 @@
     padding: 0;
   }
   .music-frame, #spotifyEmbed {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     width: 100%;
     min-height: 0;
     border: 0;
     display: block;
+    overflow: hidden;
+    position: relative;
   }
-  #spotifyEmbed iframe { width: 100%; height: 100%; border: 0; display: block; }
+  #spotifyEmbed iframe {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%; border: 0; display: block;
+  }
   .music-controls {
     flex: 0 0 auto;
     display: flex; align-items: center; justify-content: center; gap: 1.6vmin;
-    padding: .7vmin 1.2vmin 1vmin;
+    padding: .8vmin 1.2vmin 1.1vmin;
   }
   .music-button {
     border: 0; border-radius: 999px; cursor: pointer;
