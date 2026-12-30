@@ -575,7 +575,7 @@
   .reader-bar { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: rgba(0,0,0,.06); flex-wrap: wrap; }
   .reader-bar .r-title { font-size: 22px; font-weight: 900; flex: 1; min-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .r-btn { font-size: 19px; font-weight: 800; padding: 10px 18px; border-radius: 999px; border: 2px solid rgba(0,0,0,.25); background: #fffdf8; color: inherit; cursor: pointer; }
-  #shelfGrid { flex: 1; overflow-y: auto; padding: 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px; align-content: start; }
+  #shelfGrid { flex: 1; overflow-y: auto; padding: 18px 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px; align-content: start; }
   .book-card { background: #fffdf8; border-radius: 16px; padding: 20px 16px; box-shadow: 0 4px 14px rgba(0,0,0,.12); cursor: pointer; position: relative; min-height: 150px; }
   .book-card .b-title { font-size: 23px; font-weight: 900; line-height: 1.35; }
   .book-card .b-author { font-size: 17px; opacity: .65; margin-top: 8px; }
@@ -597,7 +597,7 @@
   #readerScreen { background: #ffffff; color: #111; font-family: "Noto Sans TC", sans-serif; }
   .reader-bar { background: #f7f7f7; border-bottom: 1px solid #e3e3e3; }
   .r-btn { border: 1px solid #d5d9d9; background: #fff; border-radius: 999px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  #shelfGrid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 30px 20px; background: #fff; align-items: start; grid-auto-rows: max-content; }
+  #shelfGrid { grid-template-columns: repeat(3, 1fr); gap: 30px 20px; background: #fff; align-items: start; grid-auto-rows: max-content; }
   .book-card { background: transparent; box-shadow: none; padding: 0; border-radius: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
   .book-cover { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 4px; box-shadow: 0 3px 10px rgba(0,0,0,.28); background: #e8e4da; display: block; }
   .book-cover-fallback { width: 100%; aspect-ratio: 2/3; border-radius: 4px; box-shadow: 0 3px 10px rgba(0,0,0,.28);
@@ -618,7 +618,7 @@
   .font-choices button.active { border-color: #e77600; background: #fef8f2; font-weight: 900; }
   .chapter-anchor { border-top: 1px solid rgba(0,0,0,.15); margin-top: 2.2em; padding-top: 1.2em; }
   #readerScreen:not(.reading) #fontMinusBtn, #readerScreen:not(.reading) #fontPlusBtn,
-  #readerScreen:not(.reading) #readerThemeBtn, #readerScreen:not(.reading) #readerSettingsBtn { display: none; }
+  #readerScreen:not(.reading) #readerThemeBtn, #readerScreen:not(.reading) #readerSettingsBtn, #readerScreen:not(.reading) #readerOrientBtn { display: none; }
 </style>
 </head>
 <body data-theme="sky">
@@ -669,7 +669,7 @@ window.CONFIG = {
 
 <main id="bootScreen" aria-label="開機選擇">
   <h1 class="boot-title">今天想做什麼？</h1>
-  <p class="boot-subtitle">讀電子書，或看桌面（v30）</p>
+  <p class="boot-subtitle">讀電子書，或看桌面（v31）</p>
   <div class="boot-actions">
     <button id="readingButton" class="boot-button reading" type="button">
       <span class="icon" aria-hidden="true">📖</span>
@@ -1522,6 +1522,7 @@ window.CONFIG = {
     <button type="button" class="r-btn" id="fontPlusBtn">A＋</button>
     <button type="button" class="r-btn" id="readerThemeBtn">米白</button>
     <button type="button" class="r-btn" id="readerSettingsBtn">版面設定</button>
+    <button type="button" class="r-btn" id="readerOrientBtn">橫式</button>
   </div>
   <div class="reader-bar" id="tocBar" style="display:none">
     <select id="tocSelect" aria-label="目錄"></select>
@@ -1536,6 +1537,17 @@ window.CONFIG = {
     <label>行距 <input type="range" id="lineHeightRange" min="1.4" max="2.6" step="0.1"></label>
     <label>字距 <input type="range" id="letterSpacingRange" min="0" max="0.3" step="0.02"></label>
     <label>邊界 <input type="range" id="marginRange" min="12" max="90" step="4"></label>
+  </div>
+  <div id="passwordModal" style="display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.55);align-items:center;justify-content:center">
+    <div style="background:#fff;border-radius:20px;padding:28px;width:min(86vw,420px);box-sizing:border-box">
+      <div id="passwordMsg" style="font-size:21px;font-weight:800;margin-bottom:18px">請輸入 PDF 密碼</div>
+      <input type="password" id="passwordInput" autocomplete="off"
+        style="width:100%;box-sizing:border-box;font-size:24px;padding:14px;border:2px solid #bbb;border-radius:12px">
+      <div style="display:flex;gap:12px;margin-top:20px">
+        <button type="button" class="r-btn" id="passwordCancel" style="flex:1">取消</button>
+        <button type="button" class="r-btn" id="passwordOk" style="flex:1;background:#e77600;color:#fff;border-color:#e77600">開啟</button>
+      </div>
+    </div>
   </div>
   <div id="shelfGrid"></div>
   <article id="readerBody" style="display:none"></article>
@@ -1678,7 +1690,7 @@ window.CONFIG = {
         shelf.innerHTML = '<div class="shelf-empty">書櫃還是空的。<br>點右上「＋ 匯入書籍」，選 EPUB 或 PDF 檔，<br>書會存在這支舊手機裡，不會上傳。</div>';
         return;
       }
-      books.sort(function (a, b) { return b.added - a.added; });
+      books.sort(function (a, b) { return (b.lastRead || b.added) - (a.lastRead || a.added); });
       books.forEach(function (b) {
         var card = document.createElement("div"); card.className = "book-card";
         var saved = JSON.parse(localStorage.getItem("readerPos:" + b.id) || "null");
@@ -1747,10 +1759,22 @@ window.CONFIG = {
       .then(function (buf) {
         var task = pdfjsLib.getDocument({ data: buf });
         task.onPassword = function (updatePassword, reason) {
-          var msg = reason === 2 ? "密碼不正確，請再輸入一次" : "這本 PDF 有密碼保護，請輸入密碼";
-          var pw = prompt(msg);
-          if (pw === null) { titleEl.textContent = "已取消開啟"; return; }
-          updatePassword(pw);
+          var modal = document.getElementById("passwordModal");
+          var input = document.getElementById("passwordInput");
+          document.getElementById("passwordMsg").textContent =
+            reason === 2 ? "密碼不正確，請再輸入一次" : "這本 PDF 有密碼保護，請輸入密碼";
+          input.value = "";
+          modal.style.display = "flex";
+          setTimeout(function () { input.focus(); }, 100);
+          document.getElementById("passwordOk").onclick = function () {
+            modal.style.display = "none"; updatePassword(input.value);
+          };
+          document.getElementById("passwordCancel").onclick = function () {
+            modal.style.display = "none"; titleEl.textContent = "已取消開啟"; showShelf();
+          };
+          input.onkeydown = function (e) {
+            if (e.key === "Enter") document.getElementById("passwordOk").click();
+          };
         };
         return task.promise;
       })
@@ -1791,6 +1815,7 @@ window.CONFIG = {
     });
   }
   function openBook(b) {
+    b.lastRead = Date.now(); putBook(b);
     if (b.type === "pdf" || /\.pdf$/i.test(b.title)) { openPdf(b); return; }
     screenEl.classList.add("reading");
     titleEl.textContent = "載入中…";
@@ -1977,6 +2002,14 @@ window.CONFIG = {
   });
   applySettings();
 
+  var readerLandscape = false;
+  document.getElementById("readerOrientBtn").addEventListener("click", function () {
+    readerLandscape = !readerLandscape;
+    this.textContent = readerLandscape ? "直式" : "橫式";
+    if (screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock(readerLandscape ? "landscape" : "portrait").catch(function () {});
+    }
+  });
   window.openReader = function () {
     screenEl.classList.remove("hidden");
     showShelf();
