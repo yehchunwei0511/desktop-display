@@ -579,11 +579,11 @@
   .book-card { background: #fffdf8; border-radius: 16px; padding: 20px 16px; box-shadow: 0 4px 14px rgba(0,0,0,.12); cursor: pointer; position: relative; min-height: 150px; }
   .book-card .b-title { font-size: 23px; font-weight: 900; line-height: 1.35; }
   .book-card .b-author { font-size: 17px; opacity: .65; margin-top: 8px; }
-  .book-card .b-del { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; border: none; background: rgba(0,0,0,.08); font-size: 18px; cursor: pointer; }
+  .book-card .b-del { margin-top: 16px; padding: 9px 20px; border-radius: 999px; border: 2px solid #c0392b; background: transparent; color: #c0392b; font-size: 18px; font-weight: 800; cursor: pointer; }
   .shelf-empty { grid-column: 1 / -1; text-align: center; font-size: 21px; opacity: .7; padding: 60px 20px; line-height: 1.7; }
-  #readerBody { flex: 1; overflow-y: auto; width: 100%; max-width: 780px; margin: 0 auto; box-sizing: border-box; padding: 26px clamp(20px, 7vw, 70px) 60px; line-height: 1.95; }
+  #readerBody { flex: 1; overflow: auto; width: 100%; max-width: 780px; margin: 0 auto; box-sizing: border-box; padding: 26px clamp(20px, 7vw, 70px) 60px; line-height: 1.95; }
   #readerBody img { max-width: 100%; height: auto; }
-  #readerBody canvas { display: block; margin: 0 auto 18px; max-width: 100%; box-shadow: 0 2px 10px rgba(0,0,0,.25); background: #fff; }
+  #readerBody canvas { display: block; margin: 0 auto 18px; box-shadow: 0 2px 10px rgba(0,0,0,.25); background: #fff; }
   #readerBody p { margin: 0 0 1em; text-align: justify; }
   .reader-foot { display: flex; gap: 12px; padding: 12px 16px; background: rgba(0,0,0,.06); }
   .reader-foot .r-btn { flex: 1; font-size: 21px; padding: 14px; }
@@ -1600,12 +1600,15 @@ window.CONFIG = {
       books.forEach(function (b) {
         var card = document.createElement("div"); card.className = "book-card";
         var saved = JSON.parse(localStorage.getItem("readerPos:" + b.id) || "null");
-        card.innerHTML = '<button type="button" class="b-del" aria-label="刪除">×</button>' +
+        card.innerHTML = '' +
           '<div class="b-title"></div><div class="b-author"></div>' +
           (saved ? '<div class="b-author">讀到第 ' + (saved.chapter + 1) + ' 章</div>' : "");
+        var delBtn = document.createElement("button");
+        delBtn.type = "button"; delBtn.className = "b-del"; delBtn.textContent = "刪除這本書";
+        card.appendChild(delBtn);
         card.querySelector(".b-title").textContent = b.title;
         card.querySelector(".b-author").textContent = b.author || "";
-        card.querySelector(".b-del").addEventListener("click", function (e) {
+        delBtn.addEventListener("click", function (e) {
           e.stopPropagation();
           if (confirm("刪除《" + b.title + "》？")) { delBook(b.id).then(showShelf); }
         });
@@ -1661,6 +1664,8 @@ window.CONFIG = {
       var viewport = page.getViewport({ scale: scale });
       var canvas = document.createElement("canvas");
       canvas.width = viewport.width; canvas.height = viewport.height;
+      canvas.style.width = viewport.width + "px";
+      canvas.style.height = viewport.height + "px";
       body.appendChild(canvas);
       body.scrollTop = 0;
       page.render({ canvasContext: canvas.getContext("2d"), viewport: viewport });
