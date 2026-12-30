@@ -568,6 +568,29 @@
     .flip-colon { font-size: clamp(56px, 14vw, 120px); }
     .carousel-labels { display: none; }
   }
+
+  /* ===== 電子書閱讀介面 ===== */
+  #readerScreen { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: #f6f1e7; color: #2b2620; }
+  #readerScreen.hidden { display: none !important; }
+  .reader-bar { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: rgba(0,0,0,.06); flex-wrap: wrap; }
+  .reader-bar .r-title { font-size: 22px; font-weight: 900; flex: 1; min-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .r-btn { font-size: 19px; font-weight: 800; padding: 10px 18px; border-radius: 999px; border: 2px solid rgba(0,0,0,.25); background: #fffdf8; color: inherit; cursor: pointer; }
+  #shelfGrid { flex: 1; overflow-y: auto; padding: 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px; align-content: start; }
+  .book-card { background: #fffdf8; border-radius: 16px; padding: 20px 16px; box-shadow: 0 4px 14px rgba(0,0,0,.12); cursor: pointer; position: relative; min-height: 150px; }
+  .book-card .b-title { font-size: 23px; font-weight: 900; line-height: 1.35; }
+  .book-card .b-author { font-size: 17px; opacity: .65; margin-top: 8px; }
+  .book-card .b-del { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%; border: none; background: rgba(0,0,0,.08); font-size: 18px; cursor: pointer; }
+  .shelf-empty { grid-column: 1 / -1; text-align: center; font-size: 21px; opacity: .7; padding: 60px 20px; line-height: 1.7; }
+  #readerBody { flex: 1; overflow-y: auto; padding: 26px clamp(20px, 7vw, 70px) 60px; line-height: 1.95; }
+  #readerBody img { max-width: 100%; height: auto; }
+  #readerBody canvas { display: block; margin: 0 auto 18px; max-width: 100%; box-shadow: 0 2px 10px rgba(0,0,0,.25); background: #fff; }
+  #readerBody p { margin: 0 0 1em; text-align: justify; }
+  .reader-foot { display: flex; gap: 12px; padding: 12px 16px; background: rgba(0,0,0,.06); }
+  .reader-foot .r-btn { flex: 1; font-size: 21px; padding: 14px; }
+  #readerScreen.theme-green { background: #e4ecd9; color: #26301f; }
+  #readerScreen.theme-night { background: #14181f; color: #c9d2de; }
+  #readerScreen.theme-night .r-btn, #readerScreen.theme-night .book-card { background: #1f2631; color: #c9d2de; border-color: rgba(255,255,255,.25); }
+  #tocSelect { font-size: 18px; padding: 9px; border-radius: 12px; max-width: 42vw; }
 </style>
 </head>
 <body data-theme="sky">
@@ -801,19 +824,8 @@ window.CONFIG = {
   document.getElementById("homeButton").addEventListener("click", showBoot);
 
   document.getElementById("readingButton").addEventListener("click", function () {
-    readerHint.textContent = "正在開啟 ReadEra…";
-    if (screen.orientation && screen.orientation.lock) {
-      screen.orientation.lock("portrait").catch(function () {});
-    }
-
-    readerTimer = setTimeout(function () {
-      readerHint.textContent = "如果 Kindle 沒有自動開啟，請按 Home 回到桌面，再點 Kindle 圖示開啟。";
-      readerTimer = null;
-    }, 1800);
-
-    window.location.href =
-      "intent://#Intent;action=android.intent.action.MAIN;" +
-      "category=android.intent.category.LAUNCHER;package=com.amazon.kindle;end";
+    bootScreen.classList.add("hidden");
+    if (window.openReader) window.openReader();
   });
 
   function flipUnit(flap, oldText) {
@@ -1463,6 +1475,299 @@ window.CONFIG = {
 
   setInterval(function () { updateClock(false); }, 1000);
   setInterval(refreshWeather, CONFIG.weatherRefreshMs);
+})();
+</script>
+
+<main id="readerScreen" class="hidden" aria-label="電子書">
+  <div class="reader-bar">
+    <button type="button" class="r-btn" id="readerBackBtn">← 回首頁</button>
+    <div class="r-title" id="readerTitle">我的書櫃</div>
+    <button type="button" class="r-btn" id="readerImportBtn">＋ 匯入書籍</button>
+    <input type="file" id="readerFileInput" accept=".epub,.pdf,application/epub+zip,application/pdf" multiple hidden>
+    <button type="button" class="r-btn" id="fontMinusBtn">A−</button>
+    <button type="button" class="r-btn" id="fontPlusBtn">A＋</button>
+    <button type="button" class="r-btn" id="readerThemeBtn">米白</button>
+  </div>
+  <div class="reader-bar" id="tocBar" style="display:none">
+    <select id="tocSelect" aria-label="目錄"></select>
+    <span id="readerProgress" style="font-size:18px;font-weight:700"></span>
+  </div>
+  <div id="shelfGrid"></div>
+  <article id="readerBody" style="display:none"></article>
+  <div class="reader-foot" id="readerFoot" style="display:none">
+    <button type="button" class="r-btn" id="prevChapterBtn">上一頁／章</button>
+    <button type="button" class="r-btn" id="nextChapterBtn">下一頁／章</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var screenEl = document.getElementById("readerScreen");
+  var shelf = document.getElementById("shelfGrid");
+  var body = document.getElementById("readerBody");
+  var titleEl = document.getElementById("readerTitle");
+  var tocBar = document.getElementById("tocBar");
+  var tocSelect = document.getElementById("tocSelect");
+  var foot = document.getElementById("readerFoot");
+  var progressEl = document.getElementById("readerProgress");
+  var fontSize = parseInt(localStorage.getItem("readerFont") || "24", 10);
+  var themes = [["", "米白"], ["theme-green", "護眼"], ["theme-night", "夜間"]];
+  var themeIdx = parseInt(localStorage.getItem("readerTheme") || "0", 10) % 3;
+  var current = null; // {id,title,chapters:[{href,label}],zip,base,chapter}
+
+  function applyFont() { body.style.fontSize = fontSize + "px"; localStorage.setItem("readerFont", fontSize); if (current && current.pdf) showPdfPage(current.chapter); }
+  function applyTheme() {
+    screenEl.className = themes[themeIdx][0];
+    document.getElementById("readerThemeBtn").textContent = themes[themeIdx][1];
+    localStorage.setItem("readerTheme", themeIdx);
+  }
+  applyFont(); applyTheme();
+
+  function db() {
+    return new Promise(function (resolve, reject) {
+      var req = indexedDB.open("desktop-books", 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore("books", { keyPath: "id" }); };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+  function store(mode) { return db().then(function (d) { return d.transaction("books", mode).objectStore("books"); }); }
+  function allBooks() {
+    return store("readonly").then(function (st) {
+      return new Promise(function (resolve) {
+        var out = []; var cur = st.openCursor();
+        cur.onsuccess = function () { var c = cur.result; if (c) { out.push(c.value); c.continue(); } else resolve(out); };
+        cur.onerror = function () { resolve(out); };
+      });
+    });
+  }
+  function putBook(b) { return store("readwrite").then(function (st) { st.put(b); }); }
+  function delBook(id) { return store("readwrite").then(function (st) { st.delete(id); }); }
+
+  function loadJSZip() {
+    if (window.JSZip) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var sc = document.createElement("script");
+      sc.src = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+      sc.onload = resolve; sc.onerror = reject;
+      document.body.appendChild(sc);
+    });
+  }
+  function xml(text) { return new DOMParser().parseFromString(text, "application/xml"); }
+  function joinPath(base, href) {
+    href = decodeURIComponent(href.split("#")[0]);
+    var parts = (base + href).split("/"); var out = [];
+    parts.forEach(function (x) { if (x === "..") out.pop(); else if (x && x !== ".") out.push(x); });
+    return out.join("/");
+  }
+  function parseEpub(blob) {
+    return loadJSZip().then(function () { return JSZip.loadAsync(blob); }).then(function (zip) {
+      return zip.file("META-INF/container.xml").async("string").then(function (c) {
+        var opfPath = xml(c).querySelector("rootfile").getAttribute("full-path");
+        var base = opfPath.indexOf("/") >= 0 ? opfPath.slice(0, opfPath.lastIndexOf("/") + 1) : "";
+        return zip.file(opfPath).async("string").then(function (o) {
+          var doc = xml(o);
+          var title = (doc.getElementsByTagName("dc:title")[0] || {}).textContent || "未命名";
+          var author = (doc.getElementsByTagName("dc:creator")[0] || {}).textContent || "";
+          var manifest = {};
+          Array.prototype.forEach.call(doc.getElementsByTagName("item"), function (it) {
+            manifest[it.getAttribute("id")] = it.getAttribute("href");
+          });
+          var chapters = [];
+          Array.prototype.forEach.call(doc.getElementsByTagName("itemref"), function (ref) {
+            var href = manifest[ref.getAttribute("idref")];
+            if (href) chapters.push(joinPath(base, href));
+          });
+          return { zip: zip, title: title.trim(), author: author.trim(), chapters: chapters };
+        });
+      });
+    });
+  }
+
+  function showShelf() {
+    current = null;
+    titleEl.textContent = "我的書櫃";
+    shelf.style.display = "grid"; body.style.display = "none";
+    tocBar.style.display = "none"; foot.style.display = "none";
+    allBooks().then(function (books) {
+      shelf.innerHTML = "";
+      if (!books.length) {
+        shelf.innerHTML = '<div class="shelf-empty">書櫃還是空的。<br>點右上「＋ 匯入書籍」，選 EPUB 或 PDF 檔，<br>書會存在這支舊手機裡，不會上傳。</div>';
+        return;
+      }
+      books.sort(function (a, b) { return b.added - a.added; });
+      books.forEach(function (b) {
+        var card = document.createElement("div"); card.className = "book-card";
+        var saved = JSON.parse(localStorage.getItem("readerPos:" + b.id) || "null");
+        card.innerHTML = '<button type="button" class="b-del" aria-label="刪除">×</button>' +
+          '<div class="b-title"></div><div class="b-author"></div>' +
+          (saved ? '<div class="b-author">讀到第 ' + (saved.chapter + 1) + ' 章</div>' : "");
+        card.querySelector(".b-title").textContent = b.title;
+        card.querySelector(".b-author").textContent = b.author || "";
+        card.querySelector(".b-del").addEventListener("click", function (e) {
+          e.stopPropagation();
+          if (confirm("刪除《" + b.title + "》？")) { delBook(b.id).then(showShelf); }
+        });
+        card.addEventListener("click", function () { openBook(b); });
+        shelf.appendChild(card);
+      });
+    });
+  }
+
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var sc = document.createElement("script");
+      sc.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+      sc.onload = function () {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        resolve();
+      };
+      sc.onerror = reject;
+      document.body.appendChild(sc);
+    });
+  }
+  function openPdf(b) {
+    titleEl.textContent = "載入中…";
+    loadPdfJs().then(function () { return b.blob.arrayBuffer(); })
+      .then(function (buf) { return pdfjsLib.getDocument({ data: buf }).promise; })
+      .then(function (doc) {
+        var saved = JSON.parse(localStorage.getItem("readerPos:" + b.id) || "null");
+        current = { id: b.id, title: b.title, pdf: doc, chapter: saved ? saved.chapter : 0,
+                    chapters: new Array(doc.numPages) };
+        if (current.chapter >= doc.numPages) current.chapter = 0;
+        titleEl.textContent = b.title;
+        shelf.style.display = "none"; body.style.display = "block";
+        tocBar.style.display = "flex"; foot.style.display = "flex";
+        tocSelect.innerHTML = "";
+        for (var i = 0; i < doc.numPages; i++) {
+          var opt = document.createElement("option"); opt.value = i;
+          opt.textContent = "第 " + (i + 1) + " 頁"; tocSelect.appendChild(opt);
+        }
+        showPdfPage(current.chapter);
+      }).catch(function () { titleEl.textContent = "這本 PDF 打不開，檔案可能損壞"; });
+  }
+  function showPdfPage(idx) {
+    if (!current || !current.pdf || idx < 0 || idx >= current.pdf.numPages) return;
+    current.chapter = idx;
+    tocSelect.value = idx;
+    progressEl.textContent = "第 " + (idx + 1) + " / " + current.pdf.numPages + " 頁";
+    body.innerHTML = "";
+    current.pdf.getPage(idx + 1).then(function (page) {
+      var width = Math.min(body.clientWidth - 8, 1100);
+      var scale = (width / page.getViewport({ scale: 1 }).width) * (fontSize / 24);
+      var viewport = page.getViewport({ scale: scale });
+      var canvas = document.createElement("canvas");
+      canvas.width = viewport.width; canvas.height = viewport.height;
+      body.appendChild(canvas);
+      body.scrollTop = 0;
+      page.render({ canvasContext: canvas.getContext("2d"), viewport: viewport });
+      savePos();
+    });
+  }
+  function openBook(b) {
+    if (b.type === "pdf" || /\.pdf$/i.test(b.title)) { openPdf(b); return; }
+    titleEl.textContent = "載入中…";
+    parseEpub(b.blob).then(function (parsed) {
+      current = { id: b.id, title: b.title, zip: parsed.zip, chapters: parsed.chapters, chapter: 0 };
+      var saved = JSON.parse(localStorage.getItem("readerPos:" + b.id) || "null");
+      if (saved && saved.chapter < parsed.chapters.length) current.chapter = saved.chapter;
+      titleEl.textContent = b.title;
+      shelf.style.display = "none"; body.style.display = "block";
+      tocBar.style.display = "flex"; foot.style.display = "flex";
+      tocSelect.innerHTML = "";
+      parsed.chapters.forEach(function (c, i) {
+        var opt = document.createElement("option"); opt.value = i;
+        opt.textContent = "第 " + (i + 1) + " 章"; tocSelect.appendChild(opt);
+      });
+      showChapter(current.chapter, saved ? saved.ratio : 0);
+    }).catch(function () { titleEl.textContent = "這本書打不開，檔案可能損壞"; });
+  }
+
+  function showChapter(idx, ratio) {
+    if (!current || idx < 0 || idx >= current.chapters.length) return;
+    current.chapter = idx;
+    tocSelect.value = idx;
+    progressEl.textContent = "第 " + (idx + 1) + " / " + current.chapters.length + " 章";
+    var path = current.chapters[idx];
+    var dir = path.indexOf("/") >= 0 ? path.slice(0, path.lastIndexOf("/") + 1) : "";
+    current.zip.file(path).async("string").then(function (htmlText) {
+      var doc = new DOMParser().parseFromString(htmlText, "text/html");
+      Array.prototype.forEach.call(doc.querySelectorAll("script,style,link"), function (n) { n.remove(); });
+      var imgs = Array.prototype.slice.call(doc.querySelectorAll("img"));
+      return Promise.all(imgs.map(function (img) {
+        var src = img.getAttribute("src"); if (!src) return;
+        var f = current.zip.file(joinPath(dir, src));
+        if (!f) return;
+        return f.async("blob").then(function (bl) { img.src = URL.createObjectURL(bl); });
+      })).then(function () {
+        body.innerHTML = doc.body.innerHTML;
+        body.scrollTop = ratio ? ratio * (body.scrollHeight - body.clientHeight) : 0;
+        savePos();
+      });
+    });
+  }
+  function savePos() {
+    if (!current) return;
+    var max = body.scrollHeight - body.clientHeight;
+    localStorage.setItem("readerPos:" + current.id, JSON.stringify({
+      chapter: current.chapter, ratio: max > 0 ? body.scrollTop / max : 0
+    }));
+  }
+  var scrollTimer = null;
+  body.addEventListener("scroll", function () {
+    clearTimeout(scrollTimer); scrollTimer = setTimeout(savePos, 400);
+  });
+  tocSelect.addEventListener("change", function () { var v = parseInt(tocSelect.value, 10); if (current && current.pdf) showPdfPage(v); else showChapter(v, 0); });
+  document.getElementById("prevChapterBtn").addEventListener("click", function () { if (current.pdf) showPdfPage(current.chapter - 1); else showChapter(current.chapter - 1, 0); });
+  document.getElementById("nextChapterBtn").addEventListener("click", function () { if (current.pdf) showPdfPage(current.chapter + 1); else showChapter(current.chapter + 1, 0); });
+  document.getElementById("fontMinusBtn").addEventListener("click", function () { fontSize = Math.max(16, fontSize - 2); applyFont(); });
+  document.getElementById("fontPlusBtn").addEventListener("click", function () { fontSize = Math.min(44, fontSize + 2); applyFont(); });
+  document.getElementById("readerThemeBtn").addEventListener("click", function () { themeIdx = (themeIdx + 1) % 3; applyTheme(); });
+  document.getElementById("readerBackBtn").addEventListener("click", function () {
+    if (current) { savePos(); showShelf(); return; }
+    screenEl.classList.add("hidden");
+    document.getElementById("bootScreen").classList.remove("hidden");
+    if (screen.orientation && screen.orientation.unlock) { try { screen.orientation.unlock(); } catch (e) {} }
+  });
+  var fileInput = document.getElementById("readerFileInput");
+  document.getElementById("readerImportBtn").addEventListener("click", function () { fileInput.click(); });
+  fileInput.addEventListener("change", function () {
+    var files = Array.prototype.slice.call(fileInput.files);
+    fileInput.value = "";
+    titleEl.textContent = "匯入中…";
+    files.reduce(function (chain, f) {
+      return chain.then(function () {
+        if (/\.pdf$/i.test(f.name)) {
+          return putBook({
+            id: "b" + Date.now() + Math.random().toString(36).slice(2, 7),
+            title: f.name.replace(/\.pdf$/i, ""), author: "PDF", blob: f, added: Date.now(), type: "pdf"
+          });
+        }
+        return parseEpub(f).then(function (parsed) {
+          return putBook({
+            id: "b" + Date.now() + Math.random().toString(36).slice(2, 7),
+            title: parsed.title, author: parsed.author, blob: f, added: Date.now(), type: "epub"
+          });
+        });
+      });
+    }, Promise.resolve()).then(showShelf).catch(function () {
+      titleEl.textContent = "匯入失敗，請確認是 EPUB 或 PDF 檔";
+    });
+  });
+
+  window.openReader = function () {
+    screenEl.classList.remove("hidden");
+    var root = document.documentElement;
+    if (root.requestFullscreen) {
+      root.requestFullscreen().then(function () {
+        if (screen.orientation && screen.orientation.lock) return screen.orientation.lock("portrait");
+      }).catch(function () {});
+    }
+    showShelf();
+  };
 })();
 </script>
 </body>
