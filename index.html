@@ -250,7 +250,7 @@
   }
   .top-row {
     display: grid;
-    grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+    grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
     gap: 2.2vmin;
     min-width: 0;
     min-height: 0;
@@ -263,7 +263,7 @@
     align-items: center;
     justify-content: center;
     gap: .4vmin;
-    padding: 1.4vmin 1.6vmin 3.4vmin;
+    padding: 1.2vmin 1.6vmin 5.2vmin;
     text-align: center;
     min-width: 0;
     min-height: 0;
@@ -337,15 +337,31 @@
     min-height: 0;
     padding: 0;
   }
-  .music-frame {
+  .music-frame, #spotifyEmbed {
     flex: 1 1 auto;
     width: 100%;
-    height: 100%;
     min-height: 0;
     border: 0;
-    border-radius: var(--radius);
     display: block;
   }
+  #spotifyEmbed iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .music-controls {
+    flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center; gap: 1.6vmin;
+    padding: .7vmin 1.2vmin 1vmin;
+  }
+  .music-button {
+    border: 0; border-radius: 999px; cursor: pointer;
+    background: #2a2a2a; color: #fff; font-weight: 900;
+    font-size: clamp(16px, 2.2vmin, 27px);
+    padding: .55vmin 2vmin; line-height: 1.2;
+  }
+  .music-button.play {
+    background: #1db954; color: #fff;
+    font-size: clamp(18px, 2.6vmin, 32px);
+    padding: .65vmin 3.2vmin;
+  }
+  .music-button:active { transform: scale(.94); }
 
   .carousel-card {
     position: relative;
@@ -636,7 +652,12 @@ window.CONFIG = {
           </div>
         </article>
         <article id="musicCard" class="card music-card" aria-label="音樂">
-          <iframe id="spotifyFrame" class="music-frame" width="100%" height="100%" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Spotify 讀書用輕音樂"></iframe>
+          <div id="spotifyEmbed"></div>
+          <div class="music-controls">
+            <button type="button" id="musicPrevBtn" class="music-button" aria-label="上一首">⏮</button>
+            <button type="button" id="musicPlayBtn" class="music-button play">▶ 播放</button>
+            <button type="button" id="musicNextBtn" class="music-button" aria-label="下一首">⏭</button>
+          </div>
         </article>
         </div>
         <article id="carouselCard" class="card carousel-card" aria-label="資訊輪播">
@@ -688,7 +709,7 @@ window.CONFIG = {
   var weatherUpdated = document.getElementById("weatherUpdated");
   var weatherCard = document.getElementById("weatherCard");
   var themeButton = document.getElementById("themeButton");
-  var spotifyFrame = document.getElementById("spotifyFrame");
+  var spotifyEmbed = document.getElementById("spotifyEmbed");
 
   var lastHourText = "";
   var lastMinuteText = "";
@@ -820,9 +841,41 @@ window.CONFIG = {
     themeButton.title = themeNames[theme] + (manualTheme ? "" : "（自動）");
   }
 
-  // 音樂卡：依 CONFIG 組裝 Spotify 嵌入播放器（免費版，瀏覽器登入 Spotify 後可完整播放）
-  spotifyFrame.src = "https://open.spotify.com/embed/playlist/" +
-    encodeURIComponent(CONFIG.spotifyPlaylistId) + "?utm_source=generator&theme=0";
+  // 音樂卡：Spotify IFrame API 嵌入播放器，自製大播放／暫停按鈕控制
+  var spotifyController = null;
+  var musicPlayBtn = document.getElementById("musicPlayBtn");
+  function setPlayLabel(isPaused) {
+    musicPlayBtn.textContent = isPaused ? "▶ 播放" : "⏸ 暫停";
+  }
+  window.onSpotifyIframeApiReady = function (IFrameAPI) {
+    IFrameAPI.createController(spotifyEmbed, {
+      uri: "spotify:playlist:" + CONFIG.spotifyPlaylistId,
+      width: "100%", height: "100%"
+    }, function (controller) {
+      spotifyController = controller;
+      controller.addListener("playback_update", function (e) {
+        if (e && e.data) setPlayLabel(e.data.isPaused);
+      });
+    });
+  };
+  var spotifyApiScript = document.createElement("script");
+  spotifyApiScript.src = "https://open.spotify.com/embed/iframe-api/v1";
+  spotifyApiScript.async = true;
+  spotifyApiScript.onerror = function () {
+    // API 載入失敗時退回一般嵌入播放器
+    spotifyEmbed.innerHTML = '<iframe class="music-frame" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" title="Spotify 讀書用輕音樂" src="https://open.spotify.com/embed/playlist/' +
+      encodeURIComponent(CONFIG.spotifyPlaylistId) + '?utm_source=generator&theme=0"></iframe>';
+  };
+  document.body.appendChild(spotifyApiScript);
+  musicPlayBtn.addEventListener("click", function () {
+    if (spotifyController) spotifyController.togglePlay();
+  });
+  document.getElementById("musicPrevBtn").addEventListener("click", function () {
+    if (spotifyController) spotifyController.previousTrack();
+  });
+  document.getElementById("musicNextBtn").addEventListener("click", function () {
+    if (spotifyController) spotifyController.nextTrack();
+  });
 
   themeButton.addEventListener("click", function () {
     var current = manualTheme || automaticTheme();
