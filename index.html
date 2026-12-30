@@ -1265,10 +1265,21 @@ window.CONFIG = {
 
   var photoIndex = 0;
   var localPhotoUrls = [];
+  var photoOrder = [];
+  function shuffledOrder(n) {
+    var arr = [];
+    for (var i = 0; i < n; i++) arr.push(i);
+    for (var j = arr.length - 1; j > 0; j--) {
+      var k = Math.floor(Math.random() * (j + 1));
+      var t = arr[j]; arr[j] = arr[k]; arr[k] = t;
+    }
+    return arr;
+  }
   function renderPhoto() {
     var slide = document.querySelector('[data-slide="photo"]');
     if (localPhotoUrls.length) {
-      var url = localPhotoUrls[photoIndex % localPhotoUrls.length];
+      if (photoIndex % localPhotoUrls.length === 0) photoOrder = shuffledOrder(localPhotoUrls.length);
+      var url = localPhotoUrls[photoOrder[photoIndex % localPhotoUrls.length]];
       slide.style.background = "url(" + url + ") center / cover no-repeat";
       document.getElementById("photoPlace").textContent = "";
       document.getElementById("photoNote").textContent = "";
@@ -1383,13 +1394,21 @@ window.CONFIG = {
   }
 
   function restartCarousel() {
+    // 右下區塊以照片輪播為主：只換照片，不自動切到行事曆；行事曆由使用者點標籤切換
     clearInterval(carouselTimer);
     if (!carouselPaused) {
       carouselTimer = setInterval(function () {
-        showSlide(carouselIndex + 1, false);
+        if (slides[carouselIndex].dataset.slide === "photo") renderPhoto();
       }, CONFIG.carouselIntervalMs);
     }
   }
+  labels.forEach(function (label, index) {
+    label.style.cursor = "pointer";
+    label.addEventListener("click", function (event) {
+      event.stopPropagation();
+      showSlide(index, true);
+    });
+  });
 
   var carouselCard = document.getElementById("carouselCard");
   var pointerStartX = null;
@@ -1409,7 +1428,7 @@ window.CONFIG = {
     }
   });
   carouselCard.addEventListener("click", function (event) {
-    if (suppressClick || event.target.closest(".dot")) return;
+    if (suppressClick || event.target.closest(".dot") || event.target.closest("#photoPickBtn")) return;
     carouselPaused = !carouselPaused;
     pauseBadge.classList.toggle("show", carouselPaused);
     restartCarousel();
