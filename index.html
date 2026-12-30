@@ -141,7 +141,7 @@
   }
   .right-column {
     display: grid;
-    grid-template-rows: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-rows: minmax(0, 1.15fr) minmax(0, 1.85fr);
     gap: 2.2vmin;
     min-width: 0;
     min-height: 0;
@@ -158,8 +158,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 4vmin 3vmin;
+    justify-content: space-evenly;
+    padding: 2.5vmin 3vmin 5vmin;
     text-align: center;
   }
   .flip-clock {
@@ -227,8 +227,8 @@
     opacity: .92;
   }
   #clockDate {
-    margin-top: 5vmin;
-    font-size: clamp(38px, 7vmin, 88px);
+    margin-top: 1.5vmin;
+    font-size: clamp(34px, 6.2vmin, 80px);
     font-weight: 900;
     letter-spacing: .04em;
     white-space: nowrap;
@@ -338,7 +338,7 @@
     min-height: 0;
     padding: 0;
   }
-  .music-frame, #spotifyEmbed {
+  .music-frame, #youtubeEmbed {
     flex: 1 1 0;
     width: 100%;
     min-height: 0;
@@ -347,7 +347,7 @@
     overflow: hidden;
     position: relative;
   }
-  #spotifyEmbed iframe, .music-card > iframe {
+  #youtubeEmbed iframe, .music-card > iframe {
     position: absolute; left: 0; right: 0; top: 0; bottom: 13.5vmin;
     width: 100%; height: calc(100% - 13.5vmin); border: 0; display: block;
   }
@@ -364,7 +364,7 @@
     border-radius: 999px; cursor: pointer; font-weight: 800;
     font-size: clamp(13px, 1.9vmin, 23px); padding: .35vmin 1.6vmin; white-space: nowrap;
   }
-  .playlist-button.active { background: #1db954; border-color: #1db954; color: #fff; }
+  .playlist-button.active { background: #e62117; border-color: #e62117; color: #fff; }
   .music-button {
     border: 0; border-radius: 999px; cursor: pointer;
     background: #2a2a2a; color: #fff; font-weight: 900;
@@ -545,8 +545,8 @@
 
   /* 深夜：只留大時鐘，降低亮度與干擾 */
   body.deep-night #desktopScreen { background: #020711; }
-  .right-column .flip-value, .right-column .flip-flap { font-size: clamp(64px, 15vmin, 190px); }
-  .right-column .flip-card { flex-basis: 24vmin; }
+  .right-column .flip-value, .right-column .flip-flap { font-size: clamp(72px, 17.5vmin, 220px); }
+  .right-column .flip-card { flex-basis: 27vmin; }
   .right-column .flip-colon { font-size: clamp(44px, 10vmin, 130px); }
   body.deep-night .carousel-card, body.deep-night .top-row { display: none; }
   body.deep-night .right-column { grid-template-rows: minmax(0, 1fr); }
@@ -582,7 +582,11 @@ window.CONFIG = {
   weatherRefreshMs: 30 * 60 * 1000,
 
   // Spotify 嵌入播放器歌單 ID（讀書用輕音樂）；換歌單改這裡即可
-  spotifyPlaylistId: "5KaI56PLMf8g9O77ZrOY6C",
+  youtubePlaylists: {
+    mainland: ["b-eKsbzMr6Q","q2WvTaqe9zU","nDvM3JkG5d4","dYKT4eDKgaQ","UB8btikqH1s","QSNzyup6Edw","xbjORs1CGb8","cRVle5c-_7A"],
+    top20: ["b-eKsbzMr6Q","DVE3pu7pY2c","Av-OTd8KY44","LlUAw-GHA88","pDFgm2YNIic","qvR7KzpDhpU","0teiWE3APiA","UB8btikqH1s"],
+    singalong: ["mGeiABBB5f8","UB8btikqH1s","jnDJdGXN8BI","XfI5DwNj9oc","Cs8s969R5wI","pzmhRVRU7Gs","3UQbpImBYi4"]
+  },
 
   // 今日行程範例：之後可換成 Google 行事曆讀到的真實資料
   events: [
@@ -677,18 +681,17 @@ window.CONFIG = {
           </div>
         </article>
         <article id="musicCard" class="card music-card" aria-label="音樂">
-          <div id="spotifyEmbed"></div>
+          <div id="youtubeEmbed"></div>
           <div class="music-controls">
             <div class="music-row">
-              <button type="button" class="playlist-button active" data-playlist="5KaI56PLMf8g9O77ZrOY6C">大陸歌</button>
-              <button type="button" class="playlist-button" data-playlist="5qNc4mPxbfRbfw1DlLvgoS">前20名</button>
-              <button type="button" class="playlist-button" data-playlist="0HnezBP4axeLmio2zpxjaf">跟著唱</button>
+              <button type="button" class="playlist-button active" data-playlist="mainland">大陸歌</button>
+              <button type="button" class="playlist-button" data-playlist="top20">前20名</button>
+              <button type="button" class="playlist-button" data-playlist="singalong">跟著唱</button>
             </div>
             <div class="music-row">
               <button type="button" id="musicPrevBtn" class="music-button" aria-label="上一首">⏮</button>
               <button type="button" id="musicPlayBtn" class="music-button play">▶ 播放</button>
               <button type="button" id="musicNextBtn" class="music-button" aria-label="下一首">⏭</button>
-              <button type="button" id="musicAppBtn" class="music-button">開 App 播整首</button>
             </div>
           </div>
         </article>
@@ -738,7 +741,7 @@ window.CONFIG = {
   var weatherUpdated = document.getElementById("weatherUpdated");
   var weatherCard = document.getElementById("weatherCard");
   var themeButton = document.getElementById("themeButton");
-  var spotifyEmbed = document.getElementById("spotifyEmbed");
+  var youtubeEmbed = document.getElementById("youtubeEmbed");
 
   var lastHourText = "";
   var lastMinuteText = "";
@@ -804,13 +807,13 @@ window.CONFIG = {
     }
 
     readerTimer = setTimeout(function () {
-      readerHint.textContent = "如果 ReadEra 沒有自動開啟，請按 Home 回到桌面，再點 ReadEra 圖示開啟。";
+      readerHint.textContent = "如果 Kindle 沒有自動開啟，請按 Home 回到桌面，再點 Kindle 圖示開啟。";
       readerTimer = null;
     }, 1800);
 
     window.location.href =
       "intent://#Intent;action=android.intent.action.MAIN;" +
-      "category=android.intent.category.LAUNCHER;package=org.readera;end";
+      "category=android.intent.category.LAUNCHER;package=com.amazon.kindle;end";
   });
 
   function flipUnit(flap, oldText) {
@@ -870,53 +873,60 @@ window.CONFIG = {
     themeButton.title = themeNames[theme] + (manualTheme ? "" : "（自動）");
   }
 
-  // 音樂卡：Spotify IFrame API 嵌入播放器，自製大播放／暫停按鈕控制
-  var spotifyController = null;
+  // 音樂卡：YouTube IFrame API，依清單隨機輪播整首
   var musicPlayBtn = document.getElementById("musicPlayBtn");
-  function setPlayLabel(isPaused) {
-    musicPlayBtn.textContent = isPaused ? "▶ 播放" : "⏸ 暫停";
+  var ytPlayer = null, ytReady = false, ytPlaying = false;
+  var ytQueue = [], ytIndex = 0, ytListKey = "mainland";
+  function setPlayLabel(isPaused) { musicPlayBtn.textContent = isPaused ? "▶ 播放" : "⏸ 暫停"; }
+  function shuffled(list) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
   }
-  window.onSpotifyIframeApiReady = function (IFrameAPI) {
-    IFrameAPI.createController(spotifyEmbed, {
-      uri: "spotify:playlist:" + CONFIG.spotifyPlaylistId,
-      width: "100%", height: "100%"
-    }, function (controller) {
-      spotifyController = controller;
-      controller.addListener("playback_update", function (e) {
-        if (e && e.data) setPlayLabel(e.data.isPaused);
-      });
+  function ytLoadList(key, autoplay) {
+    ytListKey = key;
+    ytQueue = shuffled(CONFIG.youtubePlaylists[key] || []);
+    ytIndex = 0;
+    if (ytReady && ytQueue.length) {
+      if (autoplay) ytPlayer.loadVideoById(ytQueue[0]); else ytPlayer.cueVideoById(ytQueue[0]);
+    }
+  }
+  function ytStep(delta) {
+    if (!ytQueue.length) return;
+    ytIndex = (ytIndex + delta + ytQueue.length) % ytQueue.length;
+    if (ytIndex === 0 && delta > 0) ytQueue = shuffled(ytQueue);
+    if (ytReady) ytPlayer.loadVideoById(ytQueue[ytIndex]);
+  }
+  window.onYouTubeIframeAPIReady = function () {
+    ytPlayer = new YT.Player("youtubeEmbed", {
+      width: "100%", height: "100%",
+      playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
+      events: {
+        onReady: function () { ytReady = true; ytLoadList(ytListKey, false); },
+        onStateChange: function (e) {
+          ytPlaying = (e.data === YT.PlayerState.PLAYING);
+          setPlayLabel(!ytPlaying);
+          if (e.data === YT.PlayerState.ENDED) ytStep(1);
+        },
+        onError: function () { ytStep(1); }
+      }
     });
   };
-  var spotifyApiScript = document.createElement("script");
-  spotifyApiScript.src = "https://open.spotify.com/embed/iframe-api/v1";
-  spotifyApiScript.async = true;
-  spotifyApiScript.onerror = function () {
-    // API 載入失敗時退回一般嵌入播放器
-    spotifyEmbed.innerHTML = '<iframe class="music-frame" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" title="Spotify 讀書用輕音樂" src="https://open.spotify.com/embed/playlist/' +
-      encodeURIComponent(CONFIG.spotifyPlaylistId) + '?utm_source=generator&theme=0"></iframe>';
-  };
-  document.body.appendChild(spotifyApiScript);
+  var ytScript = document.createElement("script");
+  ytScript.src = "https://www.youtube.com/iframe_api";
+  document.body.appendChild(ytScript);
   musicPlayBtn.addEventListener("click", function () {
-    if (spotifyController) spotifyController.togglePlay();
+    if (!ytReady) return;
+    if (ytPlaying) ytPlayer.pauseVideo(); else ytPlayer.playVideo();
   });
-  document.getElementById("musicPrevBtn").addEventListener("click", function () {
-    if (spotifyController) spotifyController.previousTrack();
-  });
-  document.getElementById("musicNextBtn").addEventListener("click", function () {
-    if (spotifyController) spotifyController.nextTrack();
-  });
-  document.getElementById("musicAppBtn").addEventListener("click", function () {
-    window.location.href = "spotify:playlist:" + CONFIG.spotifyPlaylistId;
-  });
+  document.getElementById("musicPrevBtn").addEventListener("click", function () { ytStep(-1); });
+  document.getElementById("musicNextBtn").addEventListener("click", function () { ytStep(1); });
   document.querySelectorAll(".playlist-button").forEach(function (button) {
     button.addEventListener("click", function () {
       document.querySelectorAll(".playlist-button").forEach(function (b) {
         b.classList.toggle("active", b === button);
       });
-      CONFIG.spotifyPlaylistId = button.dataset.playlist;
-      if (spotifyController) {
-        spotifyController.loadUri("spotify:playlist:" + button.dataset.playlist);
-      }
+      ytLoadList(button.dataset.playlist, true);
     });
   });
 
