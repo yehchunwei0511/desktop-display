@@ -454,6 +454,7 @@
     font-weight: 800;
     opacity: .92;
   }
+  .carousel-footer .small-button { font-size: 13px; padding: 6px 14px; border-radius: 999px; }
   .event-list { display: grid; gap: 1.5vmin; color: #17365d; font-size: clamp(20px, 3.2vmin, 36px); font-weight: 800; }
   .event-list { overflow-y: auto; max-height: 100%; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
   .event-row {
@@ -727,7 +728,7 @@ window.CONFIG = {
 
 <main id="bootScreen" aria-label="開機選擇">
   <h1 class="boot-title">今天想做什麼？</h1>
-  <p class="boot-subtitle">讀電子書，或看桌面（v67）</p>
+  <p class="boot-subtitle">讀電子書，或看桌面（v68）</p>
   <div class="boot-actions">
     <button id="readingButton" class="boot-button reading" type="button">
       <span class="icon" aria-hidden="true">📖</span>
@@ -772,7 +773,6 @@ window.CONFIG = {
             <span>照片</span><span>行事曆</span>
           </div>
           <button type="button" id="photoPickBtn" class="small-button">選照片</button>
-          <button type="button" id="calImportBtn" class="small-button">匯入行事曆</button>
           <button type="button" id="calAutoBtn" class="small-button">自動更新設定</button>
           <input type="file" id="calInput" accept=".ics,text/calendar" hidden>
           <input type="file" id="photoInput" accept="image/*" multiple hidden>
@@ -1419,7 +1419,7 @@ window.CONFIG = {
     var upcoming = saved.filter(function (e) { return e.start >= now - 3600000; })
       .sort(function (a, b) { return a.start - b.start; }).slice(0, 40);
     if (!upcoming.length) {
-      eventList.innerHTML = '<div class="event-row"><span class="event-title">尚未匯入行事曆，點下方「匯入行事曆」選 .ics 檔</span></div>';
+      eventList.innerHTML = '<div class="event-row"><span class="event-title">尚未匯入行事曆，點下方「自動更新設定」貼上轉接網址</span></div>';
       return;
     }
     var fmt = function (ts) {
@@ -1549,7 +1549,7 @@ window.CONFIG = {
     alert("已設定，正在抓取最新行程");
   });
   setInterval(refreshCalendarFromUrl, 30 * 60 * 1000);
-  document.getElementById("calImportBtn").addEventListener("click", function (e) {
+  (document.getElementById("calImportBtn")||{addEventListener:function(){}}).addEventListener("click", function (e) {
     e.stopPropagation(); document.getElementById("calInput").click();
   });
   document.getElementById("calInput").addEventListener("change", function () {
