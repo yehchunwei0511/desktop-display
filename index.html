@@ -726,7 +726,7 @@ window.CONFIG = {
 
 <main id="bootScreen" aria-label="開機選擇">
   <h1 class="boot-title">今天想做什麼？</h1>
-  <p class="boot-subtitle">讀電子書，或看桌面（v65）</p>
+  <p class="boot-subtitle">讀電子書，或看桌面（v66）</p>
   <div class="boot-actions">
     <button id="readingButton" class="boot-button reading" type="button">
       <span class="icon" aria-hidden="true">📖</span>
@@ -1407,9 +1407,9 @@ window.CONFIG = {
 
   function renderConfigCards() {
     var eventList = document.getElementById("eventList");
-    if (localStorage.getItem("desktopEventsVer") !== "65") {
+    if (localStorage.getItem("desktopEventsVer") !== "66") {
       localStorage.removeItem("desktopEvents");
-      localStorage.setItem("desktopEventsVer", "65");
+      localStorage.setItem("desktopEventsVer", "66");
     }
     var saved = [];
     try { saved = JSON.parse(localStorage.getItem("desktopEvents") || "[]"); } catch (e) {}
@@ -1452,15 +1452,31 @@ window.CONFIG = {
           +dt.slice(9,11), +dt.slice(11,13), +dt.slice(13,15)).getTime();
       }
       events.push({ start: start, title: title.trim().replace(/\\,/g, ",") });
+      var exdates = {};
+      (block.match(/EXDATE[^:]*:([0-9T,Z]+)/g) || []).forEach(function (x) {
+        x.split(":")[1].split(",").forEach(function (d) { exdates[d.slice(0, 8)] = 1; });
+      });
       var rrule = (block.match(/RRULE:(.*)/) || [])[1] || "";
       var freq = (rrule.match(/FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)/) || [])[1];
       if (freq) {
         var step = freq === "DAILY" ? 86400000 : freq === "WEEKLY" ? 604800000 : freq === "YEARLY" ? 31536000000 : 2592000000;
         var until = (rrule.match(/UNTIL=(\d{8})/) || [])[1];
-        var limit = until ? new Date(+until.slice(0,4), +until.slice(4,6)-1, +until.slice(6,8)).getTime()
-                          : Date.now() + 180 * 86400000;
+        var count = parseInt((rrule.match(/COUNT=(\d+)/) || [])[1] || "0", 10);
+        var interval = parseInt((rrule.match(/INTERVAL=(\d+)/) || [])[1] || "1", 10);
+        step = step * interval;
+        if (count) {
+          var endByCount = start + step * (count - 1);
+          if (!until || endByCount < new Date(+until.slice(0,4), +until.slice(4,6)-1, +until.slice(6,8)).getTime()) {
+            until = null;
+            var limitByCount = endByCount;
+          }
+        }
+        var limit = typeof limitByCount !== "undefined" ? limitByCount
+          : until ? new Date(+until.slice(0,4), +until.slice(4,6)-1, +until.slice(6,8)).getTime()
+          : Date.now() + 180 * 86400000;
         for (var t = start + step; t <= limit && t < Date.now() + 180 * 86400000; t += step) {
-          if (t >= Date.now() - 86400000) events.push({ start: t, title: title.trim() });
+          var dkey = new Date(t).toISOString().slice(0, 10).replace(/-/g, "");
+          if (t >= Date.now() - 86400000 && !exdates[dkey]) events.push({ start: t, title: title.trim() });
         }
       }
     });
@@ -1482,7 +1498,7 @@ window.CONFIG = {
       window[cb] = function (text) {
         done = true;
         if (text && text.indexOf("BEGIN:VCALENDAR") >= 0) {
-          localStorage.setItem("desktopEventsVer", "65"); localStorage.setItem("desktopEvents", JSON.stringify(parseIcs(text)));
+          localStorage.setItem("desktopEventsVer", "66"); localStorage.setItem("desktopEvents", JSON.stringify(parseIcs(text)));
           renderConfigCards();
         }
         delete window[cb];
@@ -1514,7 +1530,7 @@ window.CONFIG = {
             try { text = JSON.parse(text).contents || text; } catch (e) {}
           }
           if (text.indexOf("BEGIN:VCALENDAR") < 0) throw new Error("not ics");
-          localStorage.setItem("desktopEventsVer", "65"); localStorage.setItem("desktopEvents", JSON.stringify(parseIcs(text)));
+          localStorage.setItem("desktopEventsVer", "66"); localStorage.setItem("desktopEvents", JSON.stringify(parseIcs(text)));
           renderConfigCards();
         }).catch(function () { tryNext(i + 1); });
     }
