@@ -726,7 +726,7 @@ window.CONFIG = {
 
 <main id="bootScreen" aria-label="開機選擇">
   <h1 class="boot-title">今天想做什麼？</h1>
-  <p class="boot-subtitle">讀電子書，或看桌面（v64）</p>
+  <p class="boot-subtitle">讀電子書，或看桌面（v65）</p>
   <div class="boot-actions">
     <button id="readingButton" class="boot-button reading" type="button">
       <span class="icon" aria-hidden="true">📖</span>
@@ -1407,6 +1407,10 @@ window.CONFIG = {
 
   function renderConfigCards() {
     var eventList = document.getElementById("eventList");
+    if (localStorage.getItem("desktopEventsVer") !== "65") {
+      localStorage.removeItem("desktopEvents");
+      localStorage.setItem("desktopEventsVer", "65");
+    }
     var saved = [];
     try { saved = JSON.parse(localStorage.getItem("desktopEvents") || "[]"); } catch (e) {}
     var now = Date.now();
@@ -1478,7 +1482,7 @@ window.CONFIG = {
       window[cb] = function (text) {
         done = true;
         if (text && text.indexOf("BEGIN:VCALENDAR") >= 0) {
-          localStorage.setItem("desktopEvents", JSON.stringify(parseIcs(text)));
+          localStorage.setItem("desktopEventsVer", "65"); localStorage.setItem("desktopEvents", JSON.stringify(parseIcs(text)));
           renderConfigCards();
         }
         delete window[cb];
@@ -1510,7 +1514,7 @@ window.CONFIG = {
             try { text = JSON.parse(text).contents || text; } catch (e) {}
           }
           if (text.indexOf("BEGIN:VCALENDAR") < 0) throw new Error("not ics");
-          localStorage.setItem("desktopEvents", JSON.stringify(parseIcs(text)));
+          localStorage.setItem("desktopEventsVer", "65"); localStorage.setItem("desktopEvents", JSON.stringify(parseIcs(text)));
           renderConfigCards();
         }).catch(function () { tryNext(i + 1); });
     }
