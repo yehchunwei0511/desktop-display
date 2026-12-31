@@ -455,6 +455,7 @@
     opacity: .92;
   }
   .event-list { display: grid; gap: 1.5vmin; color: #17365d; font-size: clamp(20px, 3.2vmin, 36px); font-weight: 800; }
+  .event-list { overflow-y: auto; max-height: 100%; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
   .event-row {
     display: flex;
     flex-direction: row;
@@ -726,7 +727,7 @@ window.CONFIG = {
 
 <main id="bootScreen" aria-label="開機選擇">
   <h1 class="boot-title">今天想做什麼？</h1>
-  <p class="boot-subtitle">讀電子書，或看桌面（v66）</p>
+  <p class="boot-subtitle">讀電子書，或看桌面（v67）</p>
   <div class="boot-actions">
     <button id="readingButton" class="boot-button reading" type="button">
       <span class="icon" aria-hidden="true">📖</span>
@@ -1405,6 +1406,7 @@ window.CONFIG = {
   // 點天氣卡重新定位（定位失敗或讀不到天氣時重試）
   weatherCard.addEventListener("click", refreshWeather);
 
+  document.getElementById("eventList").addEventListener("touchmove", function (e) { e.stopPropagation(); }, { passive: true });
   function renderConfigCards() {
     var eventList = document.getElementById("eventList");
     if (localStorage.getItem("desktopEventsVer") !== "66") {
@@ -1415,7 +1417,7 @@ window.CONFIG = {
     try { saved = JSON.parse(localStorage.getItem("desktopEvents") || "[]"); } catch (e) {}
     var now = Date.now();
     var upcoming = saved.filter(function (e) { return e.start >= now - 3600000; })
-      .sort(function (a, b) { return a.start - b.start; }).slice(0, 8);
+      .sort(function (a, b) { return a.start - b.start; }).slice(0, 40);
     if (!upcoming.length) {
       eventList.innerHTML = '<div class="event-row"><span class="event-title">尚未匯入行事曆，點下方「匯入行事曆」選 .ics 檔</span></div>';
       return;
