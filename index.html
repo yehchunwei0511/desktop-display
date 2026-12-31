@@ -687,7 +687,7 @@ window.CONFIG = {
   carouselIntervalMs: 20000,
 
   // 天氣更新間隔：30 分鐘
-  weatherRefreshMs: 30 * 60 * 1000,
+  weatherRefreshMs: 4 * 60 * 1000,
 
   // Spotify 嵌入播放器歌單 ID（讀書用輕音樂）；換歌單改這裡即可
   youtubePlaylists: {
@@ -726,7 +726,7 @@ window.CONFIG = {
 
 <main id="bootScreen" aria-label="開機選擇">
   <h1 class="boot-title">今天想做什麼？</h1>
-  <p class="boot-subtitle">讀電子書，或看桌面（v58）</p>
+  <p class="boot-subtitle">讀電子書，或看桌面（v60）</p>
   <div class="boot-actions">
     <button id="readingButton" class="boot-button reading" type="button">
       <span class="icon" aria-hidden="true">📖</span>
@@ -986,6 +986,9 @@ window.CONFIG = {
   }
 
   function updateTheme() {
+    var hourNow = new Date().getHours();
+    if (manualTheme && hourNow >= 6 && hourNow < 19 &&
+        (manualTheme === "night" || manualTheme === "sumi")) manualTheme = null;
     var theme = manualTheme || automaticTheme();
     document.body.dataset.theme = theme;
     themeButton.textContent = "配色・" + (themeNames[document.body.dataset.theme] || "");
@@ -1344,7 +1347,7 @@ window.CONFIG = {
   }
 
   function refreshWeather() {
-    if (weatherLocating) return;
+    weatherLocating = false;
     var seq = ++weatherSeq;
     if (manualPlace && PLACES[manualPlace]) {
       var place = PLACES[manualPlace];
@@ -1705,8 +1708,15 @@ window.CONFIG = {
   updateTheme();
   refreshWeather();
 
-  setInterval(function () { updateClock(false); }, 1000);
+  (function tick() {
+    updateClock(false);
+    updateTheme();
+    setTimeout(tick, 1000 - (Date.now() % 1000) + 20);
+  })();
   setInterval(refreshWeather, CONFIG.weatherRefreshMs);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) { updateClock(true); refreshWeather(); }
+  });
 })();
 </script>
 
