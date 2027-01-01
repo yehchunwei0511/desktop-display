@@ -728,7 +728,7 @@ window.CONFIG = {
 
 <main id="bootScreen" aria-label="開機選擇">
   <h1 class="boot-title">今天想做什麼？</h1>
-  <p class="boot-subtitle">讀電子書，或看桌面（v69）</p>
+  <p class="boot-subtitle">讀電子書，或看桌面（v70）</p>
   <div class="boot-actions">
     <button id="readingButton" class="boot-button reading" type="button">
       <span class="icon" aria-hidden="true">📖</span>
@@ -1606,6 +1606,7 @@ window.CONFIG = {
       var tx = db.transaction("photos", "readonly");
       var req = tx.objectStore("photos").getAll();
       req.onsuccess = function () {
+        if (window.__albumPhotos) return;
         localPhotoUrls.forEach(function (u) { URL.revokeObjectURL(u); });
         localPhotoUrls = (req.result || []).map(function (blob) { return URL.createObjectURL(blob); });
         photoIndex = 0;
@@ -1663,6 +1664,7 @@ window.CONFIG = {
     window[cb] = function (list) {
       delete window[cb];
       if (list && list.length) {
+        window.__albumPhotos = true;
         localPhotoUrls = list.slice();
         photoIndex = 0;
         renderPhoto();
